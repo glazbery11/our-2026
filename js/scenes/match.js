@@ -69,7 +69,7 @@
     {
       id: "emir",
       name: "Эмир",
-      bio: "Очки, две пары наушников 🎧",
+      bio: "Алматы · пойдём гулять по ночному городу?",
       tag: "💌 Совпадение?",
       isEmir: true,
       bg: "#1d2645",
@@ -264,12 +264,11 @@
     px(c, 8, 32, 1, 1, "#f4f0e8");
     px(c, 41, 28, 1, 1, "#f4f0e8");
 
-    // Draw real pixel sprite of Emir (glasses + TWO pairs of headphones!)
+    // Draw real pixel sprite of Emir
     if (G.Sprites && typeof G.Sprites.drawChar === "function") {
       G.Sprites.drawChar(c, "emir", 24, 44, {
         hair: "dark",
         outfit: "tee_white",
-        headphones: true,
         pose: "idle",
         frame: frame,
         facing: "right"
@@ -411,7 +410,7 @@
     // Gentle auto-help hint after 3 wrong likes
     if (wrongLikes >= 3 && !current.isEmir) {
       const helpEl = G.ui.el("div", {
-        text: "Подсказка: ищи очки и наушники 🎧"
+        text: "Подсказка: листай дальше, нужная анкета уже близко 💌"
       }, card);
       Object.assign(helpEl.style, {
         fontSize: "11.5px",
@@ -502,7 +501,7 @@
         G.fx.shake(0.22, 2);
         triggerShake();
         G.ui.toast(
-          wrongLikes === 3 ? "Не тот 😅 Ищи очки и 🎧!" : "Не тот 😅",
+          wrongLikes === 3 ? "Не тот 😅 Листай дальше!" : "Не тот 😅",
           false
         );
         // Send this profile to the back of the deck

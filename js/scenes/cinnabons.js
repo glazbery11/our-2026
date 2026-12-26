@@ -449,7 +449,7 @@
     bg: "kitchen",
     cast: [
       { who: "emir", hair: "dark", outfit: "home", x: 68, y: 272, facing: "right" },
-      { who: "amerlana", hair: "pinkpurple", outfit: "home", x: 112, y: 272, facing: "left" }
+      { who: "amerlana", hair: "blonde", outfit: "home", x: 112, y: 272, facing: "left" }
     ],
     intro: [
       "Ноябрь. Ночью решили испечь синнабоны.",
@@ -600,7 +600,7 @@
           facing: "right"
         });
         G.Sprites.drawChar(ctx, "amerlana", 112, 272, {
-          hair: "pinkpurple",
+          hair: "blonde",
           outfit: "home",
           pose: amerPose,
           frame: bob,

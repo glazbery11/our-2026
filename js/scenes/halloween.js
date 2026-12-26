@@ -142,14 +142,14 @@
       // Eyes
       pp(ctx, ox, oy, 4, 6, 2, 2, EYE);
       pp(ctx, ox, oy, 8, 6, 2, 2, EYE);
-      // Thin grey metal glasses
-      pp(ctx, ox, oy, 3, 5, 3, 1, "#c8ceda");
-      pp(ctx, ox, oy, 8, 5, 3, 1, "#c8ceda");
-      pp(ctx, ox, oy, 6, 6, 2, 1, "#c8ceda"); // bridge
-      pp(ctx, ox, oy, 3, 7, 3, 1, "#8d93a1");
-      pp(ctx, ox, oy, 8, 7, 3, 1, "#8d93a1");
-      pp(ctx, ox, oy, 2, 6, 1, 1, "#8d93a1");
-      pp(ctx, ox, oy, 11, 6, 1, 1, "#8d93a1");
+      // Thin gold metal glasses
+      pp(ctx, ox, oy, 3, 5, 3, 1, "#e8c468");
+      pp(ctx, ox, oy, 8, 5, 3, 1, "#e8c468");
+      pp(ctx, ox, oy, 6, 6, 2, 1, "#e8c468"); // bridge
+      pp(ctx, ox, oy, 3, 7, 3, 1, "#c49635");
+      pp(ctx, ox, oy, 8, 7, 3, 1, "#c49635");
+      pp(ctx, ox, oy, 2, 6, 1, 1, "#c49635");
+      pp(ctx, ox, oy, 11, 6, 1, 1, "#c49635");
     } else if (id === "blonde_gl") {
       // Light blonde hair + glasses
       pp(ctx, ox, oy, 3, 1, 8, 2, "#e6cf99");
@@ -355,7 +355,7 @@
       "Но тебя я никогда не потеряю 🕸️"
     ],
     minigame: {
-      hint: "Найди Эмира: чёрная чёлка + серые очки (3/3)",
+      hint: "Найди Эмира среди плакатов! (3 раунда)",
       done: false,
       init() {
         round = 0;

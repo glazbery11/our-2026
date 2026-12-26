@@ -29,12 +29,12 @@
     title: "Ночные прогулки",
     bg: "street",
     cast: [
-      { who: "emir", hair: "dark", outfit: "tee_white", headphones: true, x: 56, y: 274, facing: "right" },
+      { who: "emir", hair: "dark", outfit: "tee_white", x: 56, y: 274, facing: "right" },
       { who: "amerlana", hair: "dark", outfit: "black_top_brown_pants", x: 124, y: 274, facing: "left" }
     ],
     intro: [
       "Апрель. Мы гуляли до глубокой ночи…",
-      "Наушники на двоих? Нет — две пары 🎧",
+      "Фонари, музыка и тёплый весенний воздух 🎵",
       "Лови ноты в такт на наших дорожках!"
     ],
     minigame: {
@@ -108,7 +108,7 @@
         }
         if (spawned >= total && notes.every((n) => n.hit || n.missed)) {
           attempts++;
-          G.ui.toast(attempts >= 2 ? "Сделаю чуть медленнее! 🎵" : "Ещё раз, ты сможешь! 🎧", false);
+          G.ui.toast(attempts >= 2 ? "Сделаю чуть медленнее! 🎵" : "Ещё раз, ты сможешь! 🎵", false);
           resetWave();
         }
       },
@@ -153,7 +153,7 @@
         // Characters bouncing under their lanes
         const b = Math.floor(t * 4) % 2;
         G.Sprites.drawChar(ctx, "emir", LANE_X[0], 290, {
-          hair: "dark", outfit: "tee_white", headphones: true, pose: "idle", frame: b, facing: "right"
+          hair: "dark", outfit: "tee_white", pose: "idle", frame: b, facing: "right"
         });
         G.Sprites.drawChar(ctx, "amerlana", LANE_X[1], 290, {
           hair: "dark", outfit: "black_top_brown_pants", pose: "idle", frame: b, facing: "left"
@@ -173,7 +173,7 @@
       }
     },
     photos: [
-      { src: "assets/photos/IMG_6118.jpg", caption: "Ночные прогулки и две пары наушников" },
+      { src: "assets/photos/IMG_6118.jpg", caption: "Ночные прогулки по Алматы" },
       { src: "assets/photos/IMG_6323.jpg", caption: "Чай на солнечной террасе" },
       { src: "assets/photos/IMG_6391.jpg", caption: "Ночные огни города" }
     ],

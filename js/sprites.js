@@ -133,13 +133,6 @@
     // Neck
     px(ctx, ox - 1, by - 27, 2, 2, SKIN_SH);
 
-    // Optional headphones around neck
-    if (opts.headphones || opts.outfit === "tee_white") {
-      px(ctx, ox - 4, by - 26, 2, 3, "#1b1c22");
-      px(ctx, ox + 2, by - 26, 2, 3, "#1b1c22");
-      px(ctx, ox - 2, by - 25, 4, 1, "#353742");
-    }
-
     // Head (y: by-37 .. by-27, width 10)
     px(ctx, ox - 5, by - 36, 10, 9, SKIN);
     px(ctx, ox - 4, by - 37, 8, 1, SKIN);
@@ -158,26 +151,17 @@
     px(ctx, ox + 1, by - 34, 3, 1, "#1d1b20");
     px(ctx, ox - 1, by - 35, 2, 1, "#2f2c36"); // subtle sheen
 
-    // Top headphones if flagged
-    if (opts.headphones) {
-      px(ctx, ox - 6, by - 40, 12, 1, "#2a2c35");
-      px(ctx, ox - 7, by - 35, 2, 4, "#1a1b20");
-      px(ctx, ox + 5, by - 35, 2, 4, "#1a1b20");
-      px(ctx, ox - 7, by - 34, 1, 2, "#4a4d5c");
-      px(ctx, ox + 6, by - 34, 1, 2, "#4a4d5c");
-    }
-
     // Eyes
     px(ctx, ox - 3, by - 32, 2, 2, EYE);
     px(ctx, ox + 1, by - 32, 2, 2, EYE);
-    // Glasses (signature thin metal/grey frame)
-    px(ctx, ox - 4, by - 33, 4, 1, "#b7bdc9");
-    px(ctx, ox,     by - 32, 1, 1, "#b7bdc9"); // bridge
-    px(ctx, ox + 1, by - 33, 4, 1, "#b7bdc9");
-    px(ctx, ox - 4, by - 30, 4, 1, "#8d93a1");
-    px(ctx, ox + 1, by - 30, 4, 1, "#8d93a1");
-    px(ctx, ox - 5, by - 32, 1, 2, "#8d93a1");
-    px(ctx, ox + 4, by - 32, 1, 2, "#8d93a1");
+    // Glasses (signature thin gold metal frame)
+    px(ctx, ox - 4, by - 33, 4, 1, "#e8c468");
+    px(ctx, ox,     by - 32, 1, 1, "#e8c468"); // bridge
+    px(ctx, ox + 1, by - 33, 4, 1, "#e8c468");
+    px(ctx, ox - 4, by - 30, 4, 1, "#c49635");
+    px(ctx, ox + 1, by - 30, 4, 1, "#c49635");
+    px(ctx, ox - 5, by - 32, 1, 2, "#c49635");
+    px(ctx, ox + 4, by - 32, 1, 2, "#c49635");
 
     // Soft smile
     px(ctx, ox - 1, by - 29, 2, 1, "#a86a62");
@@ -423,7 +407,7 @@
       // Emir head tilted down
       px(ctx, ox - 5, oy - 35 + bob, 9, 8, SKIN);
       px(ctx, ox - 6, oy - 37 + bob, 11, 3, "#1d1b20");
-      px(ctx, ox - 1, oy - 31 + bob, 4, 1, "#b7bdc9"); // glasses profile
+      px(ctx, ox - 1, oy - 31 + bob, 4, 1, "#e8c468"); // glasses profile
       px(ctx, ox, oy - 30 + bob, 2, 1, EYE);
       // Supporting arm
       px(ctx, ox + 1, oy - 22 + bob, 7, 3, "#1c1d24");
@@ -467,7 +451,7 @@
       if (emOut.scarf) px(ctx, ox - 8, oy - 26 + bob, 8, 3, "#b83b4a");
       px(ctx, ox - 9, oy - 36 + bob, 9, 9, SKIN);
       px(ctx, ox - 10, oy - 39 + bob, 11, 4, "#1d1b20");
-      px(ctx, ox - 4, oy - 32 + bob, 4, 1, "#b7bdc9");
+      px(ctx, ox - 4, oy - 32 + bob, 4, 1, "#e8c468");
       px(ctx, ox - 3, oy - 31 + bob, 2, 1, EYE);
 
       // Amerlana right side pressed close

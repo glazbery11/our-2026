@@ -560,9 +560,7 @@
       }, 1350);
     },
     photos: [
-      { src: "assets/photos/ball.jpg", caption: "Тот самый танец на балу" },
-      { src: "assets/photos/ball_booth.jpg", caption: "Фотобудка snapy_kz" },
-      { src: "assets/photos/ball_dance.jpg", caption: "Незабываемый вечер 💃" }
+      { src: "assets/photos/ball.jpg", caption: "Бал. Танец, который я никогда не забуду" }
     ],
     caption: "Бал. Танец, который я никогда не забуду"
   });
