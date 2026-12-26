@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1b1f3b" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="data:," />
+  <title>Амерлана &amp; Эмир — Наш 2026</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="bg-snow" aria-hidden="true"></div>
+
+  <div id="stage-wrap">
+    <div id="stage">
+      <canvas id="game" width="180" height="320"></canvas>
+
+      <!-- Garland progress bar (11 bulbs) -->
+      <div id="garland" class="hidden" aria-label="Прогресс"></div>
+
+      <!-- Top controls -->
+      <div id="hud-controls">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Звук">🔊</button>
+        <button id="btn-skip" class="icon-btn hidden" type="button" aria-label="Пропустить">⏭ skip</button>
+      </div>
+
+      <!-- HTML overlay root -->
+      <div id="ui-layer"></div>
+    </div>
+  </div>
+
+  <!-- Engine & Sprites -->
+  <script src="js/sprites.js"></script>
+  <script src="js/engine.js"></script>
+
+  <!-- Scenes (order defined in main.js) -->
+  <script src="js/scenes/title.js"></script>
+  <script src="js/scenes/match.js"></script>
+  <script src="js/scenes/spring_walk.js"></script>
+  <script src="js/scenes/bar.js"></script>
+  <script src="js/scenes/mirror.js"></script>
+  <script src="js/scenes/roses.js"></script>
+  <script src="js/scenes/mountains.js"></script>
+  <script src="js/scenes/birthday.js"></script>
+  <script src="js/scenes/ball.js"></script>
+  <script src="js/scenes/halloween.js"></script>
+  <script src="js/scenes/cinnabons.js"></script>
+  <script src="js/scenes/finale.js"></script>
+
+  <!-- Bootstrap -->
+  <script src="js/main.js"></script>
+</body>
+</html>
