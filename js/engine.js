@@ -15,12 +15,67 @@
   const uiLayer = document.getElementById("ui-layer");
   const garlandEl = document.getElementById("garland");
   const muteBtn = document.getElementById("btn-mute");
+  const chaptersBtn = document.getElementById("btn-chapters");
   const skipBtn = document.getElementById("btn-skip");
 
   if (DEBUG) {
     skipBtn.classList.remove("hidden");
     document.body.classList.add("debug");
   }
+
+  // ---------- Save progress (localStorage) ----------
+  const SAVE_KEY = "our2026_save_v1";
+  let saveData = { maxIndex: 1, completed: {}, finishedAll: false };
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          saveData = {
+            maxIndex: Math.max(1, Number(parsed.maxIndex) || 1),
+            completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
+            finishedAll: !!parsed.finishedAll
+          };
+        }
+      }
+    } catch (_) {}
+    return saveData;
+  }
+
+  function persistSave() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
+    } catch (_) {}
+  }
+
+  loadSave();
+
+  const save = {
+    load: loadSave,
+    getMaxIndex: () => saveData.maxIndex,
+    isFinished: () => !!saveData.finishedAll,
+    getCompletedCount: () => Object.keys(saveData.completed || {}).filter((k) => saveData.completed[k]).length,
+    isCompleted: (id) => !!saveData.completed[id],
+    markDone(id) {
+      if (!id || id === "title") return;
+      saveData.completed[id] = true;
+      const idx = sceneOrder.indexOf(id);
+      if (idx !== -1 && idx + 1 < sceneOrder.length) {
+        saveData.maxIndex = Math.max(saveData.maxIndex, idx + 1);
+      }
+      if (id === "finale") {
+        saveData.finishedAll = true;
+        saveData.maxIndex = Math.max(saveData.maxIndex, sceneOrder.length - 1);
+      }
+      persistSave();
+    },
+    reset() {
+      saveData = { maxIndex: 1, completed: {}, finishedAll: false };
+      persistSave();
+    }
+  };
 
   // ---------- Scene registry ----------
   const sceneMap = {};
@@ -38,14 +93,29 @@
   let shakeTime = 0;
   let shakeAmp = 0;
   let flashAlpha = 0;
+  let transitionAlpha = 0;
   let snowOn = false;
   let fireworksOn = false;
   let fireworksTimer = 0;
+  let ambientMode = "none";
+  let ambientItems = [];
+  let shootingStar = null;
+  let shootingStarTimer = 4.2;
   let particles = [];
   let snowflakes = [];
   let hintEl = null;
   let pendingSkip = null;
   let allPhotosCache = [];
+  let nowPlayingShown = false;
+  let charBounceTimers = {};
+  let bubbleIdx = 0;
+  const CUTE_BUBBLES = [
+    "Люблю тебя ❤️",
+    "Мой 2026 ✨",
+    "Улыбнись! 😊",
+    "Эй, щекотно! 😄",
+    "А + Э ❤️"
+  ];
 
   function guard(fn) {
     const t = sceneToken;
@@ -169,19 +239,44 @@
       osc.stop(now + dur + 0.02);
     },
     sfx(kind) {
-      if (kind === "tap") this.playTone(520, 0.05, "square", 0.035, 620);
-      else if (kind === "success") {
+      if (kind === "tap") {
+        this.playTone(520, 0.05, "square", 0.035, 620);
+        fx.vibrate(8);
+      } else if (kind === "success") {
         this.playTone(523, 0.09, "triangle", 0.07);
         setTimeout(() => this.playTone(659, 0.09, "triangle", 0.07), 70);
         setTimeout(() => this.playTone(784, 0.16, "triangle", 0.08), 140);
+        fx.vibrate([16, 35, 22]);
       } else if (kind === "fail") {
         this.playTone(260, 0.14, "sawtooth", 0.04, 170);
+        fx.vibrate(30);
       } else if (kind === "sparkle") {
         this.playTone(880, 0.08, "sine", 0.05, 1320);
         setTimeout(() => this.playTone(1174, 0.1, "sine", 0.05, 1568), 60);
       } else if (kind === "flash") {
         this.playTone(1200, 0.06, "triangle", 0.05, 420);
+        fx.vibrate(18);
       }
+    },
+    showNowPlaying(label) {
+      if (nowPlayingShown || this.muted) return;
+      nowPlayingShown = true;
+      const stage = document.getElementById("stage");
+      if (!stage) return;
+      const pill = document.createElement("div");
+      pill.className = "now-playing";
+      const eq = document.createElement("div");
+      eq.className = "eq-bars";
+      eq.innerHTML = "<span></span><span></span><span></span>";
+      const txt = document.createElement("span");
+      txt.textContent = label;
+      pill.appendChild(eq);
+      pill.appendChild(txt);
+      stage.appendChild(pill);
+      setTimeout(() => {
+        pill.classList.add("hide");
+        setTimeout(() => { if (pill.parentNode) pill.remove(); }, 400);
+      }, 3800);
     },
     playSong() {
       if (NO_SONG || this.songStarted) return;
@@ -191,10 +286,21 @@
       // Create and play synchronously inside user gesture (required for iOS Safari)
       const el = new Audio("assets/audio/song.mp3");
       el.loop = true;
-      el.volume = 0.55;
+      el.volume = 0.02;
       el.muted = this.muted;
       el.preload = "auto";
       this.songEl = el;
+
+      const fadeIn = () => {
+        if (!this.songEl || this.songEl !== el) return;
+        let v = 0.02;
+        const iv = setInterval(() => {
+          if (!this.songEl || this.songEl !== el) { clearInterval(iv); return; }
+          v = Math.min(0.55, v + 0.028);
+          el.volume = v;
+          if (v >= 0.55) clearInterval(iv);
+        }, 60);
+      };
 
       let fellBack = false;
       const fallback = () => {
@@ -207,8 +313,11 @@
       el.addEventListener("error", fallback, { once: true });
 
       const p = el.play();
-      if (p && typeof p.catch === "function") {
-        p.catch((err) => {
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          fadeIn();
+          this.showNowPlaying("Дайте танк (!) — Утро");
+        }).catch((err) => {
           if (err && err.name === "AbortError") return;
           if (el.error) {
             fallback();
@@ -218,8 +327,11 @@
               if (!this.songEl || fellBack) return;
               this.songEl.muted = this.muted;
               const rp = this.songEl.play();
-              if (rp && typeof rp.catch === "function") {
-                rp.catch(() => {
+              if (rp && typeof rp.then === "function") {
+                rp.then(() => {
+                  fadeIn();
+                  this.showNowPlaying("Дайте танк (!) — Утро");
+                }).catch(() => {
                   if (this.songEl && this.songEl.error) fallback();
                 });
               }
@@ -292,10 +404,116 @@
     audio.toggleMute();
   });
 
+  function seedAmbient(mode) {
+    ambientMode = mode || "none";
+    ambientItems = [];
+    let count = 0;
+    if (mode === "bokeh") count = 14;
+    else if (mode === "petals") count = 12;
+    else if (mode === "sunmotes") count = 10;
+    else if (mode === "embers") count = 10;
+    else if (mode === "warm") count = 8;
+
+    for (let i = 0; i < count; i++) {
+      if (mode === "bokeh") {
+        ambientItems.push({
+          x: Math.random() * W, y: 20 + Math.random() * (H - 40),
+          vx: -3 + Math.random() * 6, vy: -5 - Math.random() * 5,
+          s: Math.random() < 0.35 ? 3 : 2,
+          c: i % 3 === 0 ? "#f29bb5" : "#ffcf6b",
+          phase: Math.random() * Math.PI * 2
+        });
+      } else if (mode === "petals") {
+        ambientItems.push({
+          x: Math.random() * W, y: Math.random() * H,
+          vx: -6 + Math.random() * 10, vy: 12 + Math.random() * 14,
+          s: Math.random() < 0.4 ? 3 : 2,
+          c: i % 2 === 0 ? "#f29bb5" : "#ffc7d9",
+          phase: Math.random() * Math.PI * 2
+        });
+      } else if (mode === "sunmotes") {
+        ambientItems.push({
+          x: Math.random() * W, y: 15 + Math.random() * 210,
+          vx: -4 + Math.random() * 8, vy: -2 + Math.random() * 4,
+          s: Math.random() < 0.4 ? 2 : 1,
+          c: i % 2 === 0 ? "#fff6d6" : "#ffcf6b",
+          phase: Math.random() * Math.PI * 2
+        });
+      } else if (mode === "embers") {
+        ambientItems.push({
+          x: Math.random() * W, y: 60 + Math.random() * (H - 60),
+          vx: -5 + Math.random() * 10, vy: -14 - Math.random() * 14,
+          s: Math.random() < 0.35 ? 2 : 1,
+          c: i % 3 === 0 ? "#e05a9a" : (i % 2 === 0 ? "#ff9d3b" : "#ffcf6b"),
+          phase: Math.random() * Math.PI * 2
+        });
+      } else if (mode === "warm") {
+        ambientItems.push({
+          x: Math.random() * W, y: 40 + Math.random() * 220,
+          vx: -2 + Math.random() * 4, vy: -4 - Math.random() * 4,
+          s: Math.random() < 0.3 ? 2 : 1,
+          c: "#ffcf6b",
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+  }
+
+  function defaultAmbientFor(id) {
+    if (["spring_walk", "bar", "mirror", "birthday", "ball"].includes(id)) return "bokeh";
+    if (id === "roses") return "petals";
+    if (id === "mountains") return "sunmotes";
+    if (id === "halloween") return "embers";
+    if (id === "cinnabons") return "warm";
+    return "none";
+  }
+
   // ---------- Effects ----------
   const fx = {
     snow(on) { snowOn = !!on; },
+    ambient(mode) { seedAmbient(mode); },
     fireworks(on) { fireworksOn = !!on; },
+    vibrate(pattern) {
+      try {
+        if (navigator && typeof navigator.vibrate === "function") {
+          navigator.vibrate(pattern);
+        }
+      } catch (_) {}
+    },
+    bubble(x, y, text, dur) {
+      const b = document.createElement("div");
+      b.className = "speech-bubble";
+      b.textContent = text;
+      b.style.left = Math.max(18, Math.min(82, (x / W) * 100)) + "%";
+      b.style.top = Math.max(18, Math.min(82, (y / H) * 100)) + "%";
+      uiLayer.appendChild(b);
+      const t = dur || 1400;
+      setTimeout(() => {
+        b.classList.add("fade");
+        setTimeout(() => { if (b.parentNode) b.remove(); }, 320);
+      }, t);
+    },
+    heartFirework(cx, cy) {
+      const colors = ["#f29bb5", "#ffcf6b", "#e85d7e", "#fff0f5"];
+      const pts = 24;
+      for (let i = 0; i < pts; i++) {
+        const a = (Math.PI * 2 * i) / pts;
+        const hx = 16 * Math.pow(Math.sin(a), 3);
+        const hy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a));
+        particles.push({
+          kind: "rect",
+          x: cx,
+          y: cy,
+          vx: hx * 2.5,
+          vy: hy * 2.5,
+          g: 16,
+          s: i % 2 === 0 ? 3 : 2,
+          life: 1.4 + Math.random() * 0.4,
+          maxLife: 1.8,
+          c: colors[i % colors.length]
+        });
+      }
+    },
     flash(alpha) {
       flashAlpha = alpha !== undefined ? alpha : 0.95;
       audio.sfx("flash");
@@ -466,6 +684,9 @@
         timer = setInterval(() => {
           charIdx++;
           textSpan.textContent = it.text.slice(0, charIdx);
+          if (charIdx % 3 === 0) {
+            audio.playTone(540 + (charIdx % 4) * 35, 0.02, "triangle", 0.012);
+          }
           if (charIdx >= it.text.length) {
             clearInterval(timer);
             timer = null;
@@ -510,11 +731,15 @@
       let idx = 0;
 
       const ov = ui.el("div", { className: "polaroid-overlay" }, uiLayer);
-      const card = ui.el("div", { className: "polaroid-card" }, ov);
+      const card = ui.el("div", { className: "polaroid-card pop-in" }, ov);
       const imgWrap = ui.el("div", { className: "polaroid-img-wrap" }, card);
       const img = ui.el("img", { alt: "Фото" }, imgWrap);
+      const stamp = ui.el("div", { className: "polaroid-date-stamp", text: "" }, imgWrap);
       const cap = ui.el("div", { className: "polaroid-caption" }, card);
       const dots = ui.el("div", { className: "polaroid-dots" }, ov);
+      const swipeHint = list.length > 1
+        ? ui.el("div", { className: "polaroid-swipe-hint", text: "← свайпай фото →" }, ov)
+        : null;
       const actions = ui.el("div", { className: "polaroid-actions" }, ov);
       const nextBtn = ui.el("button", { className: "px-btn", type: "button", text: "Дальше ▶" }, actions);
 
@@ -522,7 +747,10 @@
         const p = list[idx];
         img.src = p.src;
         cap.textContent = p.caption || (idx === list.length - 1 ? caption : "") || "";
-        card.className = "polaroid-card" + (idx % 2 === 1 ? " tilt-r" : "");
+        const dateTxt = p.date || (currentScene && currentScene.dateLabel ? currentScene.dateLabel + " · 2026" : "");
+        stamp.textContent = dateTxt;
+        stamp.style.display = dateTxt ? "block" : "none";
+        card.className = "polaroid-card pop-in" + (idx % 2 === 1 ? " tilt-r" : "");
         dots.innerHTML = "";
         if (list.length > 1) {
           list.forEach((_, i) => {
@@ -543,8 +771,37 @@
         }
       };
 
-      card.addEventListener("click", advance);
+      const prev = () => {
+        if (idx > 0) {
+          audio.sfx("tap");
+          idx--;
+          render();
+        }
+      };
+
+      // Swipe left / right support
+      let sx = 0;
+      let swiped = false;
+      const onStart = (x) => { sx = x; swiped = false; };
+      const onEnd = (x) => {
+        const dx = x - sx;
+        if (Math.abs(dx) >= 36) {
+          swiped = true;
+          if (dx < 0) advance();
+          else prev();
+        }
+      };
+      card.addEventListener("touchstart", (e) => { if (e.touches[0]) onStart(e.touches[0].clientX); }, { passive: true });
+      card.addEventListener("touchend", (e) => { if (e.changedTouches[0]) onEnd(e.changedTouches[0].clientX); }, { passive: true });
+      card.addEventListener("pointerdown", (e) => { onStart(e.clientX); });
+      card.addEventListener("pointerup", (e) => { onEnd(e.clientX); });
+
+      card.addEventListener("click", () => {
+        if (swiped) { swiped = false; return; }
+        advance();
+      });
       nextBtn.addEventListener("click", advance);
+      if (swipeHint && list.length <= 1) swipeHint.remove();
       pendingSkip = () => {
         if (ov.parentNode) ov.remove();
         if (onDone) onDone();
@@ -567,26 +824,132 @@
       }, hdr);
       const grid = ui.el("div", { className: "gallery-grid" }, ov);
 
-      allPhotosCache.forEach((p) => {
+      function openLightbox(startIdx) {
+        let idx = startIdx;
+        const lb = ui.el("div", { className: "lightbox" }, uiLayer);
+        const counter = ui.el("div", { className: "lightbox-counter", text: "" }, lb);
+        const im = ui.el("img", { alt: "Фото" }, lb);
+        const cap = ui.el("div", { className: "lightbox-cap", text: "" }, lb);
+        const nav = ui.el("div", { className: "lightbox-nav" }, lb);
+
+        const renderLb = () => {
+          const item = allPhotosCache[idx];
+          im.src = item.src;
+          im.alt = item.caption || "Фото";
+          cap.textContent = item.caption || item.sceneTitle || "";
+          counter.textContent = `${idx + 1} / ${allPhotosCache.length}`;
+        };
+
+        const stepLb = (dir) => {
+          audio.sfx("tap");
+          idx = (idx + dir + allPhotosCache.length) % allPhotosCache.length;
+          renderLb();
+        };
+
+        ui.el("button", { className: "px-btn small dark", type: "button", text: "◀", onClick: (e) => { e.stopPropagation(); stepLb(-1); } }, nav);
+        ui.el("button", { className: "px-btn small", type: "button", text: "Назад", onClick: (e) => { e.stopPropagation(); audio.sfx("tap"); lb.remove(); } }, nav);
+        ui.el("button", { className: "px-btn small dark", type: "button", text: "▶", onClick: (e) => { e.stopPropagation(); stepLb(1); } }, nav);
+
+        let sx = 0;
+        lb.addEventListener("touchstart", (e) => { if (e.touches[0]) sx = e.touches[0].clientX; }, { passive: true });
+        lb.addEventListener("touchend", (e) => {
+          if (!e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - sx;
+          if (Math.abs(dx) >= 36) stepLb(dx < 0 ? 1 : -1);
+        }, { passive: true });
+
+        lb.addEventListener("click", (e) => { if (e.target === lb) lb.remove(); });
+        renderLb();
+      }
+
+      allPhotosCache.forEach((p, idx) => {
         const item = ui.el("div", { className: "gallery-item" }, grid);
         const im = ui.el("img", { src: p.src, alt: p.caption || "Фото" }, item);
         im.loading = "lazy";
         ui.el("span", { text: p.short || p.sceneTitle || "" }, item);
         item.addEventListener("click", () => {
           audio.sfx("tap");
-          const lb = ui.el("div", { className: "lightbox" }, uiLayer);
-          ui.el("img", { src: p.src, alt: p.caption || "" }, lb);
-          ui.el("div", { className: "lightbox-cap", text: p.caption || p.sceneTitle || "" }, lb);
-          ui.el("button", {
-            className: "px-btn small",
-            type: "button",
-            text: "Назад",
-            onClick: () => { lb.remove(); }
-          }, lb);
-          lb.addEventListener("click", (e) => { if (e.target === lb) lb.remove(); });
+          openLightbox(idx);
         });
       });
       return closeBtn;
+    },
+    showChapters(onClose) {
+      const existing = uiLayer.querySelector(".chapters-overlay");
+      if (existing) { existing.remove(); if (onClose) onClose(); return; }
+
+      const storyIds = sceneOrder.filter((id) => id !== "title");
+      const ov = ui.el("div", { className: "chapters-overlay" }, uiLayer);
+      const hdr = ui.el("div", { className: "chapters-header" }, ov);
+      const titleBox = ui.el("div", {}, hdr);
+      ui.el("div", { className: "chapters-title", text: "Карта 2026 📖" }, titleBox);
+      ui.el("div", { className: "chapters-progress", text: `Пройдено ${save.getCompletedCount()} из ${storyIds.length}` }, titleBox);
+
+      ui.el("button", {
+        className: "px-btn small red",
+        type: "button",
+        text: "Закрыть",
+        onClick: () => {
+          audio.sfx("tap");
+          ov.remove();
+          if (onClose) onClose();
+        }
+      }, hdr);
+
+      const list = ui.el("div", { className: "chapter-list" }, ov);
+      storyIds.forEach((id) => {
+        const sc = sceneMap[id];
+        if (!sc) return;
+        const orderIdx = sceneOrder.indexOf(id);
+        const done = save.isCompleted(id);
+        const isCurrent = currentScene && currentScene.id === id;
+        const unlocked = DEBUG || done || isCurrent || orderIdx <= save.getMaxIndex();
+
+        const btn = ui.el("button", {
+          type: "button",
+          className: "chapter-item" + (done ? " done" : "") + (isCurrent ? " current" : "") + (!unlocked ? " locked" : "")
+        }, list);
+
+        const meta = ui.el("div", { className: "chapter-meta" }, btn);
+        ui.el("span", { className: "chapter-date", text: sc.dateLabel || "" }, meta);
+        ui.el("span", { className: "chapter-name", text: sc.title || id }, meta);
+        ui.el("span", { className: "chapter-status", text: done ? "✅" : (unlocked ? "▶" : "🔒") }, btn);
+
+        btn.addEventListener("click", () => {
+          if (!unlocked) {
+            audio.sfx("fail");
+            ui.toast("Сначала пройди предыдущую главу!", false);
+            return;
+          }
+          audio.sfx("tap");
+          audio.playSong();
+          ov.remove();
+          goScene(id);
+        });
+      });
+
+      const footer = ui.el("div", { className: "chapters-footer" }, ov);
+      if (allPhotosCache.length > 0) {
+        ui.el("button", {
+          className: "px-btn small",
+          type: "button",
+          text: "Альбом 📸",
+          onClick: () => {
+            audio.sfx("tap");
+            ui.showGallery();
+          }
+        }, footer);
+      }
+      ui.el("button", {
+        className: "px-btn small dark",
+        type: "button",
+        text: "На главную",
+        onClick: () => {
+          audio.sfx("tap");
+          ov.remove();
+          goScene("title");
+        }
+      }, footer);
     }
   };
 
@@ -635,15 +998,25 @@
     const storyIds = sceneOrder.filter((id) => id !== "title");
     if (!currentScene || currentScene.id === "title") {
       garlandEl.classList.add("hidden");
+      if (chaptersBtn) chaptersBtn.classList.add("hidden");
       return;
     }
     garlandEl.classList.remove("hidden");
+    if (chaptersBtn) chaptersBtn.classList.remove("hidden");
     const activeIdx = storyIds.indexOf(currentScene.id);
     garlandEl.innerHTML = "";
     storyIds.forEach((_, i) => {
       const b = document.createElement("div");
       b.className = "bulb" + (i < activeIdx ? " done" : (i === activeIdx ? " active" : ""));
       garlandEl.appendChild(b);
+    });
+  }
+
+  if (chaptersBtn) {
+    chaptersBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      audio.sfx("tap");
+      ui.showChapters();
     });
   }
 
@@ -727,7 +1100,13 @@
     pendingSkip = null;
     particles = [];
     fireworksOn = false;
+    shootingStar = null;
+    shootingStarTimer = 3.5 + Math.random() * 2.5;
+    transitionAlpha = 0.95;
+    charBounceTimers = {};
     snowOn = id === "title" || id === "finale";
+    seedAmbient(defaultAmbientFor(id));
+    if (id === "finale") save.markDone("finale");
     ui.clear();
     updateGarland();
 
@@ -808,6 +1187,7 @@
     activeMinigame = null;
     pendingSkip = null;
     ui.hint(null);
+    if (currentScene) save.markDone(currentScene.id);
     fx.hearts(W / 2, 165, 22);
     audio.sfx("success");
     castState.forEach((ch) => { ch.pose = "happy"; });
@@ -856,10 +1236,11 @@
   // Public API object passed to scenes & minigames
   const G = {
     W, H, DEBUG,
-    input, ui, fx, audio, assets, util,
+    input, ui, fx, audio, assets, util, save,
     Sprites: window.Sprites,
     goScene,
     nextScene,
+    getSceneOrder: () => sceneOrder.slice(),
     getAllPhotos: () => allPhotosCache.slice(),
     getCurrentScene: () => currentScene,
     registerScene(def) {
@@ -888,6 +1269,46 @@
         if (f.x < -3) f.x = W + 2;
         if (f.x > W + 3) f.x = -2;
       });
+      // Shooting star across night sky
+      if (shootingStar) {
+        shootingStar.x += shootingStar.vx * dt;
+        shootingStar.y += shootingStar.vy * dt;
+        shootingStar.life -= dt;
+        if (shootingStar.life <= 0) shootingStar = null;
+      } else {
+        shootingStarTimer -= dt;
+        if (shootingStarTimer <= 0) {
+          shootingStarTimer = 5.0 + Math.random() * 2.5;
+          shootingStar = {
+            x: 10 + Math.random() * 80,
+            y: 16 + Math.random() * 68,
+            vx: 115 + Math.random() * 40,
+            vy: 38 + Math.random() * 18,
+            life: 0.72,
+            maxLife: 0.72
+          };
+        }
+      }
+    }
+    if (ambientMode !== "none") {
+      ambientItems.forEach((a) => {
+        a.x += (a.vx + Math.sin(gameTime * 1.2 + a.phase) * (ambientMode === "petals" ? 10 : 3)) * dt;
+        a.y += a.vy * dt;
+        if (ambientMode === "petals") {
+          if (a.y > H + 4) { a.y = -4; a.x = Math.random() * W; }
+          if (a.x < -4) a.x = W + 3;
+          if (a.x > W + 4) a.x = -3;
+        } else if (ambientMode === "bokeh" || ambientMode === "embers" || ambientMode === "warm") {
+          if (a.y < -6) { a.y = H + 4; a.x = Math.random() * W; }
+          if (a.x < -4) a.x = W + 3;
+          if (a.x > W + 4) a.x = -3;
+        } else {
+          if (a.x < -4) a.x = W + 3;
+          if (a.x > W + 4) a.x = -3;
+          if (a.y < 10) a.y = 220;
+          if (a.y > 225) a.y = 12;
+        }
+      });
     }
     if (fireworksOn) {
       fireworksTimer -= dt;
@@ -908,11 +1329,37 @@
       p.y += p.vy * dt;
     }
     if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 2.4);
+    if (transitionAlpha > 0) transitionAlpha = Math.max(0, transitionAlpha - dt * 2.7);
     if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
   }
 
   function drawParticles() {
+    if (ambientMode !== "none") {
+      ambientItems.forEach((a) => {
+        const pulse = 0.35 + 0.3 * Math.sin(gameTime * 2.2 + a.phase);
+        ctx.save();
+        ctx.globalAlpha = ambientMode === "petals" ? 0.85 : pulse;
+        ctx.fillStyle = a.c;
+        ctx.fillRect(Math.round(a.x), Math.round(a.y), a.s, a.s);
+        ctx.restore();
+      });
+    }
     if (snowOn) {
+      if (shootingStar) {
+        const a = Math.max(0, shootingStar.life / shootingStar.maxLife);
+        ctx.save();
+        for (let k = 0; k < 6; k++) {
+          ctx.globalAlpha = a * (1 - k * 0.16);
+          ctx.fillStyle = k === 0 ? "#fff6d6" : "#ffcf6b";
+          ctx.fillRect(
+            Math.round(shootingStar.x - k * 4),
+            Math.round(shootingStar.y - k * 1.4),
+            k === 0 ? 2 : 1,
+            k === 0 ? 2 : 1
+          );
+        }
+        ctx.restore();
+      }
       snowflakes.forEach((f) => {
         ctx.fillStyle = `rgba(244,240,232,${f.a.toFixed(2)})`;
         ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s);
@@ -934,6 +1381,28 @@
       ctx.fillStyle = `rgba(255,252,244,${flashAlpha.toFixed(2)})`;
       ctx.fillRect(0, 0, W, H);
     }
+    if (transitionAlpha > 0.01) {
+      ctx.fillStyle = `rgba(17,20,40,${transitionAlpha.toFixed(2)})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function handleCastTap(tap) {
+    if (!tap || !castState.length) return false;
+    for (let i = 0; i < castState.length; i++) {
+      const ch = castState[i];
+      const cy = ch.y || 268;
+      if (tap.x >= ch.x - 14 && tap.x <= ch.x + 14 && tap.y >= cy - 44 && tap.y <= cy + 4) {
+        charBounceTimers[i] = 0.48;
+        ch.pose = "happy";
+        audio.sfx("sparkle");
+        fx.hearts(ch.x, cy - 36, 5);
+        fx.bubble(ch.x, cy - 42, CUTE_BUBBLES[bubbleIdx % CUTE_BUBBLES.length], 1300);
+        bubbleIdx++;
+        return true;
+      }
+    }
+    return false;
   }
 
   function loop(ts) {
@@ -947,6 +1416,20 @@
     queuedTap = null;
     input.keyTap = queuedKey;
     queuedKey = null;
+
+    // Update character tap bounce timers
+    Object.keys(charBounceTimers).forEach((k) => {
+      charBounceTimers[k] -= dt;
+      if (charBounceTimers[k] <= 0) {
+        delete charBounceTimers[k];
+        const ch = castState[Number(k)];
+        if (ch && (phase === "intro" || phase === "custom")) ch.pose = "idle";
+      }
+    });
+
+    if (phase === "intro" && input.tap) {
+      handleCastTap(input.tap);
+    }
 
     // Update
     if (phase === "walk") {

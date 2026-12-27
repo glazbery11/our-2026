@@ -1,24 +1,30 @@
-/* Scene 2: April night walks — sample rhythm minigame */
+/* Scene 2: April night walks — upgraded rhythm minigame with combo, accuracy & equalizers */
 (function () {
   const LANE_X = [56, 124];
   const HIT_Y = 236;
   let notes = [];
   let hits = 0;
+  let combo = 0;
+  let maxCombo = 0;
   let total = 16;
   let spawned = 0;
   let spawnTimer = 0;
   let misses = 0;
   let attempts = 0;
   let feedback = [];
+  let laneFlash = [0, 0];
+  let eqLevels = [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2];
   let t = 0;
 
   function resetWave() {
     notes = [];
     hits = 0;
+    combo = 0;
     misses = 0;
     spawned = 0;
     spawnTimer = 0.4;
     feedback = [];
+    laneFlash = [0, 0];
     t = 0;
   }
 
@@ -40,8 +46,9 @@
     minigame: {
       hint: "Тапай левую или правую сторону, когда нота дойдёт до линии (нужно 10/16)",
       done: false,
-      init(G) {
+      init() {
         attempts = 0;
+        maxCombo = 0;
         resetWave();
       },
       update(dt, G) {
@@ -50,6 +57,13 @@
         const speed = attempts >= 2 ? 62 : (attempts === 1 ? 74 : 84);
         const hitWin = attempts >= 2 ? 32 : (attempts === 1 ? 26 : 22);
         const interval = attempts >= 2 ? 0.85 : 0.68;
+
+        laneFlash[0] = Math.max(0, laneFlash[0] - dt * 4.5);
+        laneFlash[1] = Math.max(0, laneFlash[1] - dt * 4.5);
+
+        for (let i = 0; i < eqLevels.length; i++) {
+          eqLevels[i] = Math.max(0.15, eqLevels[i] - dt * 2.2);
+        }
 
         if (spawned < total) {
           spawnTimer -= dt;
@@ -61,13 +75,13 @@
           }
         }
 
-        // Check tap or arrow keys
         let tapLane = -1;
         if (G.input.tap) tapLane = G.input.tap.x < G.W / 2 ? 0 : 1;
         if (G.input.keyTap === "ArrowLeft" || G.input.keyTap === "a") tapLane = 0;
         if (G.input.keyTap === "ArrowRight" || G.input.keyTap === "d") tapLane = 1;
 
         if (tapLane !== -1) {
+          laneFlash[tapLane] = 1;
           let best = null;
           let bestDist = hitWin + 1;
           for (const n of notes) {
@@ -81,10 +95,24 @@
           if (best) {
             best.hit = true;
             hits++;
-            G.audio.playTone(tapLane === 0 ? 523 : 659, 0.08, "triangle", 0.055);
-            G.fx.hearts(LANE_X[tapLane], HIT_Y - 8, 3);
-            feedback.push({ x: LANE_X[tapLane], y: HIT_Y - 12, text: "♪", c: "#69c98c", life: 0.5 });
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+            const perfect = bestDist <= 8;
+            // Bounce the 5 equalizer bars under that lane
+            for (let b = 0; b < 5; b++) {
+              eqLevels[tapLane * 5 + b] = Math.min(1, 0.55 + Math.random() * 0.45);
+            }
+            G.audio.playTone(tapLane === 0 ? (perfect ? 587 : 523) : (perfect ? 784 : 659), 0.09, "triangle", 0.055);
+            G.fx.hearts(LANE_X[tapLane], HIT_Y - 8, perfect ? 5 : 3);
+            feedback.push({
+              x: LANE_X[tapLane],
+              y: HIT_Y - 12,
+              text: perfect ? "ИДЕАЛЬНО!" : "ХОРОШО!",
+              c: perfect ? "#ffcf6b" : "#69c98c",
+              life: 0.65
+            });
           } else {
+            combo = 0;
             G.audio.sfx("tap");
             feedback.push({ x: LANE_X[tapLane], y: HIT_Y - 12, text: "•", c: "#a6adc8", life: 0.28 });
           }
@@ -96,6 +124,7 @@
           if (n.y > HIT_Y + hitWin + 6) {
             n.missed = true;
             misses++;
+            combo = 0;
           }
         }
 
@@ -115,17 +144,46 @@
       draw(ctx, G) {
         G.assets.drawBg(ctx, "street", "#141831", "#1d2238");
 
-        // Dim overlay so lanes pop cleanly
         ctx.fillStyle = "rgba(17,20,40,0.42)";
         ctx.fillRect(0, 0, G.W, G.H);
 
-        // Two vertical tracks
+        // Two vertical tracks with tap flash
         LANE_X.forEach((lx, i) => {
           ctx.fillStyle = i === 0 ? "rgba(127,184,255,0.16)" : "rgba(242,155,181,0.16)";
           ctx.fillRect(lx - 18, 42, 36, HIT_Y - 36);
-          ctx.fillStyle = i === 0 ? "#7fb8ff" : "#f29bb5";
+
+          if (laneFlash[i] > 0.02) {
+            const a = laneFlash[i] * 0.28;
+            ctx.fillStyle = i === 0
+              ? `rgba(127,184,255,${a.toFixed(2)})`
+              : `rgba(242,155,181,${a.toFixed(2)})`;
+            ctx.fillRect(lx - 18, 42, 36, HIT_Y - 36);
+          }
+
+          ctx.fillStyle = laneFlash[i] > 0.2 ? "#fff6d6" : (i === 0 ? "#7fb8ff" : "#f29bb5");
           ctx.fillRect(lx - 18, HIT_Y, 36, 3);
+
+          // 5-bar mini equalizer beneath the hit line
+          for (let b = 0; b < 5; b++) {
+            const h = Math.round(eqLevels[i * 5 + b] * 12);
+            const bx = lx - 14 + b * 6;
+            ctx.fillStyle = i === 0 ? "rgba(127,184,255,0.75)" : "rgba(242,155,181,0.75)";
+            ctx.fillRect(bx, HIT_Y + 4, 4, h);
+          }
         });
+
+        // Combo badge when streak >= 2
+        if (combo >= 2) {
+          ctx.fillStyle = "rgba(27,31,59,0.92)";
+          ctx.fillRect(62, 54, 56, 13);
+          ctx.strokeStyle = combo >= 5 ? "#f29bb5" : "#ffcf6b";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(62.5, 54.5, 55, 12);
+          ctx.font = "bold 7px monospace";
+          ctx.textAlign = "center";
+          ctx.fillStyle = combo >= 5 ? "#f29bb5" : "#ffcf6b";
+          ctx.fillText(combo >= 5 ? `КОМБО ×${combo}!` : `КОМБО ×${combo}`, 90, 63);
+        }
 
         // Falling pixel notes
         for (const n of notes) {
@@ -142,10 +200,12 @@
           ctx.fillRect(x + 2, Math.round(n.y) - 2, 2, 4);
         }
 
-        // Floating feedback
-        ctx.font = "bold 10px monospace";
+        // Floating accuracy feedback
+        ctx.font = "bold 7px monospace";
         ctx.textAlign = "center";
         feedback.forEach((f) => {
+          ctx.fillStyle = "#0b0d1b";
+          ctx.fillText(f.text, Math.round(f.x) + 1, Math.round(f.y) + 1);
           ctx.fillStyle = f.c;
           ctx.fillText(f.text, Math.round(f.x), Math.round(f.y));
         });
@@ -153,10 +213,10 @@
         // Characters bouncing under their lanes
         const b = Math.floor(t * 4) % 2;
         G.Sprites.drawChar(ctx, "emir", LANE_X[0], 290, {
-          hair: "dark", outfit: "tee_white", pose: "idle", frame: b, facing: "right"
+          hair: "dark", outfit: "tee_white", pose: laneFlash[0] > 0.3 ? "happy" : "idle", frame: b, facing: "right"
         });
         G.Sprites.drawChar(ctx, "amerlana", LANE_X[1], 290, {
-          hair: "dark", outfit: "black_top_brown_pants", pose: "idle", frame: b, facing: "left"
+          hair: "dark", outfit: "black_top_brown_pants", pose: laneFlash[1] > 0.3 ? "happy" : "idle", frame: b, facing: "left"
         });
 
         // Score strip

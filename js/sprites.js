@@ -36,6 +36,12 @@
     winter:                { top: "#b83b4a", topSh: "#8c2835", sleeve: "#b83b4a", bottom: "#252630", bottomSh: "#191a22", shoe: "#40312c", scarf: true, pants: true }
   };
 
+  function isBlinking(who, opts) {
+    if (opts && opts.blink === false) return false;
+    const offset = who === "amerlana" ? 1400 : (who === "friend" ? 2600 : 0);
+    return ((Date.now() + offset) % 3800) > 3670;
+  }
+
   function px(ctx, x, y, w, h, c) {
     if (!c) return;
     ctx.fillStyle = c;
@@ -151,9 +157,14 @@
     px(ctx, ox + 1, by - 34, 3, 1, "#1d1b20");
     px(ctx, ox - 1, by - 35, 2, 1, "#2f2c36"); // subtle sheen
 
-    // Eyes
-    px(ctx, ox - 3, by - 32, 2, 2, EYE);
-    px(ctx, ox + 1, by - 32, 2, 2, EYE);
+    // Eyes (with natural blink)
+    if (isBlinking("emir", opts)) {
+      px(ctx, ox - 3, by - 31, 2, 1, EYE);
+      px(ctx, ox + 1, by - 31, 2, 1, EYE);
+    } else {
+      px(ctx, ox - 3, by - 32, 2, 2, EYE);
+      px(ctx, ox + 1, by - 32, 2, 2, EYE);
+    }
     // Glasses (signature thin gold metal frame)
     px(ctx, ox - 4, by - 33, 4, 1, "#e8c468");
     px(ctx, ox,     by - 32, 1, 1, "#e8c468"); // bridge
@@ -299,11 +310,14 @@
       px(ctx, ox + 4, by - 30, 1, 9, hair.streak);
     }
 
-    // Eyes
+    // Eyes (with natural blink unless hidden behind sunglasses)
     if (outfit.shades) {
       px(ctx, ox - 4, by - 29, 8, 2, "#15141a");
       px(ctx, ox - 3, by - 29, 1, 1, "#5c657d");
       px(ctx, ox + 2, by - 29, 1, 1, "#5c657d");
+    } else if (isBlinking("amerlana", opts)) {
+      px(ctx, ox - 3, by - 28, 2, 1, EYE);
+      px(ctx, ox + 1, by - 28, 2, 1, EYE);
     } else {
       px(ctx, ox - 3, by - 29, 2, 2, EYE);
       px(ctx, ox + 1, by - 29, 2, 2, EYE);
@@ -354,9 +368,14 @@
     px(ctx, ox - 6, by - 35, 12, 2, "#232024");
     px(ctx, ox - 3, by - 39, 4, 1, "#3b353c");
 
-    // Eyes & grin
-    px(ctx, ox - 3, by - 32, 2, 2, EYE);
-    px(ctx, ox + 1, by - 32, 2, 2, EYE);
+    // Eyes & grin (with natural blink)
+    if (isBlinking("friend", opts)) {
+      px(ctx, ox - 3, by - 31, 2, 1, EYE);
+      px(ctx, ox + 1, by - 31, 2, 1, EYE);
+    } else {
+      px(ctx, ox - 3, by - 32, 2, 2, EYE);
+      px(ctx, ox + 1, by - 32, 2, 2, EYE);
+    }
     px(ctx, ox - 2, by - 29, 4, 1, "#a86a62");
   }
 
