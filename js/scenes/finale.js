@@ -1,6 +1,6 @@
 /* Scene 11: December — New Year Finale */
 (function () {
-  const MESSAGE = "Спасибо за этот год. Увидимся в следующем, и после него, и так до конца жизни.";
+  const MESSAGE = "Спасибо за этот год. Увидимся в следующем, и после него, и так до конца жизни. Ты — лучшее, что произошло со мной в этом году.";
   const SIGNATURE = "— Эмир";
 
   let step = "walk"; // walk | hug | polaroid | card
@@ -34,7 +34,7 @@
     }, uiLayer);
 
     const card = G.ui.el("div", {
-      style: "width:100%;max-width:320px;background:rgba(27,31,59,0.95);border:2px solid #f4f0e8;box-shadow:4px 4px 0 #0b0d1b;padding:16px 14px 14px;text-align:center;color:#f4f0e8;pointer-events:auto;"
+      style: "width:100%;max-width:320px;background:rgba(27,31,59,0.95);border:2px solid #f4f0e8;box-shadow:4px 4px 0 #0b0d1b;padding:14px 12px 12px;text-align:center;color:#f4f0e8;pointer-events:auto;"
     }, wrap);
 
     const badge = G.ui.el("div", {
@@ -46,7 +46,7 @@
 
     const msgEl = G.ui.el("div", {
       text: "",
-      style: "font-size:18px;line-height:1.4;min-height:92px;color:#f4f0e8;text-shadow:1px 1px 0 #0b0d1b;text-align:center;"
+      style: "font-size:16.5px;line-height:1.35;min-height:84px;color:#f4f0e8;text-shadow:1px 1px 0 #0b0d1b;text-align:center;"
     }, card);
 
     const sigEl = G.ui.el("div", {
