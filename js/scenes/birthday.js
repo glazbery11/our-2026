@@ -84,8 +84,10 @@
     if (candlesOut >= CANDLE_COUNT) {
       cleanupUI();
       G.fx.confetti(55);
+      G.fx.hearts(26, 196, 10);
+      G.fx.hearts(154, 196, 10);
       G.ui.toast("С днём рождения, Амерлана! 🎂", true);
-      winDelay = 0.25;
+      winDelay = 1.25;
     }
   }
 
@@ -408,6 +410,28 @@
         });
 
         drawCake(ctx);
+
+        // Warm golden wish glow + badge once all 5 candles are blown out
+        if (candlesOut >= CANDLE_COUNT) {
+          const wg = ctx.createRadialGradient(90, 152, 8, 90, 152, 72);
+          wg.addColorStop(0, "rgba(255, 224, 140, 0.34)");
+          wg.addColorStop(0.6, "rgba(242, 155, 181, 0.14)");
+          wg.addColorStop(1, "rgba(255, 224, 140, 0)");
+          ctx.fillStyle = wg;
+          ctx.fillRect(18, 80, 144, 144);
+
+          ctx.fillStyle = "#0b0d1b";
+          ctx.fillRect(24, 96, 132, 18);
+          ctx.fillStyle = "#1f2447";
+          ctx.fillRect(23, 95, 132, 18);
+          ctx.strokeStyle = "#ffcf6b";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(23.5, 95.5, 131, 17);
+          ctx.fillStyle = "#ffcf6b";
+          ctx.font = "bold 8px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("Загадай желание… ✨", 89, 107);
+        }
 
         // Smoke wisps rising from blown-out candles
         wisps.forEach((w) => {

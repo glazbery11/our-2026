@@ -208,6 +208,29 @@
     refreshUI();
   }
 
+  function drawSpotlightBeam(ctx) {
+    let targetX = 90 + Math.sin(totalTime * 1.4) * 14;
+    if (moveTimer > 0 && moveDir === 0) targetX = 76;
+    else if (moveTimer > 0 && moveDir === 2) targetX = 104;
+    else if (moveTimer > 0 && moveDir === 1) targetX = 90;
+    else if (moveTimer > 0 && moveDir === 3) targetX = 90;
+
+    ctx.save();
+    const grad = ctx.createLinearGradient(targetX, 18, targetX, 272);
+    grad.addColorStop(0, "rgba(255, 232, 168, 0.22)");
+    grad.addColorStop(0.55, "rgba(255, 207, 107, 0.11)");
+    grad.addColorStop(1, "rgba(242, 155, 181, 0.03)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(74, 18);
+    ctx.lineTo(106, 18);
+    ctx.lineTo(targetX + 46, 272);
+    ctx.lineTo(targetX - 46, 272);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawDancePair(ctx, G) {
     // Base positions
     let ex = 72, ey = 266;
@@ -477,6 +500,8 @@
         ctx.fillStyle = "rgba(17,12,28,0.28)";
         ctx.fillRect(0, 0, G.W, G.H);
 
+        drawSpotlightBeam(ctx);
+
         // Soft animated ballroom sparkles
         for (let i = 0; i < 6; i++) {
           const sx = 22 + i * 28 + Math.sin(totalTime * 1.1 + i) * 6;
@@ -555,6 +580,9 @@
       heartsTimer = 0;
       G.fx.hearts(90, 210, 14);
       G.audio.sfx("sparkle");
+      setTimeout(() => {
+        G.fx.flash(0.65);
+      }, 750);
       setTimeout(() => {
         next();
       }, 1350);

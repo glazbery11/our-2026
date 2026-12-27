@@ -217,6 +217,14 @@
       if (this.chipGain && this.ctx) {
         this.chipGain.gain.setValueAtTime(m ? 0 : 0.045, this.ctx.currentTime);
       }
+      this.syncMuteIndicator();
+    },
+    syncMuteIndicator() {
+      const playing = !this.muted && (
+        (this.songEl && !this.songEl.paused && !this.songEl.ended) ||
+        !!this.chipTimer
+      );
+      muteBtn.classList.toggle("playing", !!playing);
     },
     toggleMute() {
       this.setMuted(!this.muted);
@@ -316,6 +324,7 @@
       if (p && typeof p.then === "function") {
         p.then(() => {
           fadeIn();
+          this.syncMuteIndicator();
           this.showNowPlaying("Дайте танк (!) — Утро");
         }).catch((err) => {
           if (err && err.name === "AbortError") return;
@@ -330,6 +339,7 @@
               if (rp && typeof rp.then === "function") {
                 rp.then(() => {
                   fadeIn();
+                  this.syncMuteIndicator();
                   this.showNowPlaying("Дайте танк (!) — Утро");
                 }).catch(() => {
                   if (this.songEl && this.songEl.error) fallback();
@@ -349,6 +359,7 @@
       this.chipGain = this.ctx.createGain();
       this.chipGain.gain.setValueAtTime(this.muted ? 0 : 0.04, this.ctx.currentTime);
       this.chipGain.connect(this.ctx.destination);
+      this.syncMuteIndicator();
 
       // Gentle original major pentatonic winter loop (C - Am - F - G)
       const melody = [
@@ -941,6 +952,24 @@
         }, footer);
       }
       ui.el("button", {
+        className: "px-btn small pink",
+        type: "button",
+        text: "Конвертик 💌",
+        onClick: () => {
+          audio.sfx("tap");
+          ui.showReasons();
+        }
+      }, footer);
+      ui.el("button", {
+        className: "px-btn small green",
+        type: "button",
+        text: "Итоги 2026 🏆",
+        onClick: () => {
+          audio.sfx("tap");
+          ui.showWrapped();
+        }
+      }, footer);
+      ui.el("button", {
         className: "px-btn small dark",
         type: "button",
         text: "На главную",
@@ -950,6 +979,185 @@
           goScene("title");
         }
       }, footer);
+    },
+    showReasons(onClose) {
+      const existing = uiLayer.querySelector(".reasons-overlay");
+      if (existing) { existing.remove(); if (onClose) onClose(); return; }
+
+      const REASONS = [
+        { date: "28 февраля", title: "Анкета в «Дайвинчике»", text: "Тот самый вечер в Телеграме, с которого всё и началось — один свайп, который изменил весь мой год." },
+        { date: "29 марта", title: "Начало нашего «мы»", text: "День, когда мы начали встречаться. С тех пор каждый обычный день стал особенным." },
+        { date: "Весна · Май", title: "Ночные прогулки и зеркало", text: "Алматы после заката, наши разговоры обо всём и то самое зеркало у старого дома." },
+        { date: "Подземный бар", title: "Наш вайб и коктейли", text: "Когда не нужно никуда спешить — просто смеяться, пробовать слоистые коктейли и ловить момент." },
+        { date: "6 июля", title: "Горы и ледяной ручей", text: "Мы втроём, солнце над вершинами, холодная вода, смех и тёплые воспоминания на всю жизнь." },
+        { date: "25 июля", title: "Твой день рождения", text: "Пионы в полночь, гирлянды и твои счастливые глаза, когда ты задувала свечи." },
+        { date: "Осень · Зима", title: "Бал и синнабоны", text: "Наш красивый танец на балу и домашняя кухня — даже первый сожжённый противень был идеальным." },
+        { date: "Всегда", title: "Просто ты", text: "За то, что ты — это ты ❤️" }
+      ];
+
+      let opened = false;
+      let idx = 0;
+
+      const ov = ui.el("div", { className: "reasons-overlay" }, uiLayer);
+      const hdr = ui.el("div", { className: "reasons-header" }, ov);
+      ui.el("div", { className: "reasons-title", text: "8 причин · 2026" }, hdr);
+      ui.el("button", {
+        className: "px-btn small red",
+        type: "button",
+        text: "Закрыть",
+        onClick: () => {
+          audio.sfx("tap");
+          ov.remove();
+          if (onClose) onClose();
+        }
+      }, hdr);
+
+      const body = ui.el("div", { className: "reasons-body" }, ov);
+
+      function renderCards() {
+        body.innerHTML = "";
+        const card = ui.el("div", { className: "reason-card pop-in" }, body);
+        const r = REASONS[idx];
+        ui.el("div", { className: "reason-count", text: `Причина ${idx + 1} / ${REASONS.length}` }, card);
+        ui.el("div", { className: "reason-date", text: r.date }, card);
+        ui.el("div", { className: "reason-heading", text: r.title }, card);
+        ui.el("div", { className: "reason-text", text: r.text }, card);
+        ui.el("div", { className: "reason-swipe", text: "← свайпай или жми кнопки →" }, body);
+
+        const nav = ui.el("div", { className: "reason-nav" }, body);
+        ui.el("button", {
+          className: "px-btn small dark",
+          type: "button",
+          text: "◀",
+          onClick: () => {
+            audio.sfx("tap");
+            idx = (idx - 1 + REASONS.length) % REASONS.length;
+            renderCards();
+          }
+        }, nav);
+        ui.el("div", { className: "polaroid-dots" }, nav);
+        const dotsBox = nav.querySelector(".polaroid-dots");
+        REASONS.forEach((_, i) => {
+          ui.el("div", { className: "polaroid-dot" + (i === idx ? " active" : "") }, dotsBox);
+        });
+        ui.el("button", {
+          className: "px-btn small pink",
+          type: "button",
+          text: "▶",
+          onClick: () => {
+            audio.sfx("tap");
+            idx = (idx + 1) % REASONS.length;
+            renderCards();
+          }
+        }, nav);
+
+        let sx = 0;
+        card.addEventListener("touchstart", (e) => { if (e.touches[0]) sx = e.touches[0].clientX; }, { passive: true });
+        card.addEventListener("touchend", (e) => {
+          if (!e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - sx;
+          if (Math.abs(dx) >= 34) {
+            audio.sfx("tap");
+            idx = (idx + (dx < 0 ? 1 : -1) + REASONS.length) % REASONS.length;
+            renderCards();
+          }
+        }, { passive: true });
+      }
+
+      // Sealed pixel envelope view
+      const envWrap = ui.el("div", { className: "envelope-wrap" }, body);
+      const env = ui.el("div", { className: "envelope" }, envWrap);
+      ui.el("div", { className: "envelope-flap" }, env);
+      const seal = ui.el("div", { className: "envelope-seal", text: "❤️" }, env);
+      ui.el("div", { className: "envelope-label", text: "Для Амерланы" }, env);
+      ui.el("div", { className: "envelope-hint", text: "Нажми на печать, чтобы открыть 💌" }, envWrap);
+
+      env.addEventListener("click", () => {
+        if (opened) return;
+        opened = true;
+        audio.sfx("sparkle");
+        fx.hearts(W / 2, H / 2 - 20, 18);
+        fx.burst(W / 2, H / 2 - 12, "#ffcf6b", 16);
+        seal.classList.add("broken");
+        env.classList.add("opened");
+        setTimeout(() => renderCards(), 420);
+      });
+    },
+    showWrapped(onClose) {
+      const existing = uiLayer.querySelector(".wrapped-overlay");
+      if (existing) { existing.remove(); if (onClose) onClose(); return; }
+
+      const start = new Date(2026, 2, 29);
+      const now = new Date();
+      const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+      const nowUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+      const days = Math.max(1, Math.floor((nowUtc - startUtc) / 86400000));
+      const m10 = days % 10;
+      const m100 = days % 100;
+      const dWord = (m10 === 1 && m100 !== 11) ? "день" : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? "дня" : "дней");
+
+      const ov = ui.el("div", { className: "wrapped-overlay" }, uiLayer);
+      const hdr = ui.el("div", { className: "chapters-header" }, ov);
+      ui.el("div", { className: "chapters-title", text: "Итоги нашего 2026 🏆" }, hdr);
+      ui.el("button", {
+        className: "px-btn small red",
+        type: "button",
+        text: "Закрыть",
+        onClick: () => {
+          audio.sfx("tap");
+          ov.remove();
+          if (onClose) onClose();
+        }
+      }, hdr);
+
+      const card = ui.el("div", { className: "wrapped-card pop-in" }, ov);
+      ui.el("div", { className: "wrapped-hero-num", text: `${days} ${dWord}` }, card);
+      ui.el("div", { className: "wrapped-hero-sub", text: "вместе с 29 марта 2026" }, card);
+
+      const stats = [
+        { val: "11", lbl: "глав пройдено" },
+        { val: "15", lbl: "роз для мамы" },
+        { val: "3", lbl: "коктейля в баре" },
+        { val: "5", lbl: "желаний у торта" },
+        { val: "1 + 7", lbl: "сожжённый и золотые синнабоны" },
+        { val: "3/3", lbl: "кадра у зеркала" }
+      ];
+      const grid = ui.el("div", { className: "wrapped-stat-grid" }, card);
+      stats.forEach((s) => {
+        const box = ui.el("div", { className: "wrapped-stat" }, grid);
+        ui.el("div", { className: "wrapped-stat-val", text: s.val }, box);
+        ui.el("div", { className: "wrapped-stat-lbl", text: s.lbl }, box);
+      });
+
+      const track = ui.el("div", { className: "wrapped-track" }, card);
+      ui.el("div", { className: "wrapped-kicker", text: "Топ-трек года 🎵" }, track);
+      ui.el("div", { className: "wrapped-val-main", text: "Дайте танк (!) — Утро" }, track);
+
+      const person = ui.el("div", { className: "wrapped-person" }, card);
+      ui.el("div", { className: "wrapped-kicker", text: "Главный человек года" }, person);
+      ui.el("div", { className: "wrapped-person-name", text: "Амерлана ❤️" }, person);
+
+      const actions = ui.el("div", { className: "chapters-footer", style: "width:100%;max-width:310px;" }, ov);
+      ui.el("button", {
+        className: "px-btn small pink",
+        type: "button",
+        text: "Конвертик 💌",
+        onClick: () => {
+          audio.sfx("tap");
+          ov.remove();
+          ui.showReasons();
+        }
+      }, actions);
+      ui.el("button", {
+        className: "px-btn small",
+        type: "button",
+        text: "Альбом 📸",
+        onClick: () => {
+          audio.sfx("tap");
+          ov.remove();
+          ui.showGallery();
+        }
+      }, actions);
     }
   };
 
@@ -1250,6 +1458,9 @@
     start(order) {
       sceneOrder = order.slice();
       buildPhotoGallery();
+      ["title", "phone", "street", "bar", "newyear"].forEach((id) => {
+        assets.loadImage("assets/bg/" + id + ".png");
+      });
       const first = START_SCENE && sceneMap[START_SCENE] ? START_SCENE : sceneOrder[0];
       goScene(first);
       lastTs = performance.now();
@@ -1262,9 +1473,22 @@
 
   function updateParticles(dt) {
     if (snowOn) {
+      const repelling = !!(input.held || input.tap);
+      const px = input.pointer.x;
+      const py = input.pointer.y;
       snowflakes.forEach((f) => {
         f.y += f.vy * dt;
         f.x += (f.vx + Math.sin(gameTime * 1.4 + f.y * 0.05) * 4) * dt;
+        if (repelling) {
+          const dx = f.x - px;
+          const dy = f.y - py;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 28 && dist > 0.1) {
+            const push = (1 - dist / 28) * 110 * dt;
+            f.x += (dx / dist) * push;
+            f.y += (dy / dist) * push;
+          }
+        }
         if (f.y > H + 4) { f.y = -3; f.x = Math.random() * W; }
         if (f.x < -3) f.x = W + 2;
         if (f.x > W + 3) f.x = -2;

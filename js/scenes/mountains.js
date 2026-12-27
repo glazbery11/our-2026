@@ -31,6 +31,30 @@
   let fxRipples = [];
   let fxDrops = [];
   let waterLines = [];
+  let birds = [];
+
+  function initBirds() {
+    birds = [
+      { x: 18, y: 54, spd: 12, phase: 0.2 },
+      { x: 86, y: 70, spd: 9.5, phase: 1.8 },
+      { x: 146, y: 60, spd: 14, phase: 3.4 }
+    ];
+  }
+
+  function drawBirds(ctx) {
+    birds.forEach((b) => {
+      const bx = Math.round(b.x);
+      const by = Math.round(b.y + Math.sin(t * 2.2 + b.phase) * 2);
+      const flap = Math.sin(t * 7 + b.phase) > 0 ? -1 : 1;
+      ctx.fillStyle = "rgba(24, 34, 58, 0.85)";
+      // Tiny V-shaped pixel bird
+      ctx.fillRect(bx, by, 1, 1);
+      ctx.fillRect(bx - 2, by + flap, 2, 1);
+      ctx.fillRect(bx + 1, by + flap, 2, 1);
+      ctx.fillRect(bx - 4, by + flap * 2, 2, 1);
+      ctx.fillRect(bx + 3, by + flap * 2, 2, 1);
+    });
+  }
 
   function initWater() {
     waterLines = [];
@@ -262,6 +286,7 @@
         fxRipples = [];
         fxDrops = [];
         initWater();
+        initBirds();
       },
       update(dt, G) {
         if (this.done) return;
@@ -271,6 +296,12 @@
         waterLines.forEach((wl) => {
           wl.x += wl.spd * dt;
           if (wl.x > G.W + 4) wl.x = -wl.w - 4;
+        });
+
+        // Animate tiny mountain birds across blue sky
+        birds.forEach((b) => {
+          b.x += b.spd * dt;
+          if (b.x > G.W + 10) b.x = -10;
         });
 
         // Update ripple & droplet effects
@@ -325,13 +356,14 @@
               spawnRipple(landed.x, landed.y, 16, "#d9f6ff");
               G.audio.sfx("sparkle");
 
-              // Occasional encouraging toast from friend
+              // Occasional encouraging speech bubble above Friend
               const shouldCheer = (step === 1 || step === 3 || step === 5) && (t - lastCheerTime > 1.4);
               if (shouldCheer) {
                 lastCheerTime = t;
                 const line = FRIEND_LINES[cheerIdx % FRIEND_LINES.length];
                 cheerIdx++;
-                G.ui.toast("Друг: " + line, true);
+                const fp = friendStep < -1 ? { x: 132, y: 272 } : getPosForStep(friendStep);
+                G.fx.bubble(fp.x, fp.y - 42, line, 1400);
               }
 
               // Reached 6th stone -> short hop celebration to far bank
@@ -372,6 +404,7 @@
       },
       draw(ctx, G) {
         G.assets.drawBg(ctx, "mountains", "#689ed4", "#598c44");
+        drawBirds(ctx);
         // Gentle darkening behind stream area for clear figure-ground contrast
         ctx.fillStyle = "rgba(18, 32, 48, 0.2)";
         ctx.fillRect(0, 96, G.W, 180);

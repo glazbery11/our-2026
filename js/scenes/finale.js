@@ -3,13 +3,184 @@
   const MESSAGE = "Спасибо за этот год. Увидимся в следующем, и после него, и так до конца жизни. Ты — лучшее, что произошло со мной в этом году.";
   const SIGNATURE = "— Эмир";
 
-  let step = "walk"; // walk | hug | polaroid | card
+  let step = "walk"; // walk | hug | handprints | polaroid | card
+  let handStage = 0; // 0 = empty | 1 = Emir green | 2 = + Amerlana pink | 3 = signed
+  let handBtnWrap = null;
+  let handBtnEl = null;
+  let handFinishTimer = -1;
   let emirX = -12;
   let amerX = 192;
   let t = 0;
   let hugTimer = 0;
   let typeTimer = null;
   let cardShown = false;
+
+  function cleanupHandUI() {
+    if (handBtnWrap && handBtnWrap.parentNode) handBtnWrap.remove();
+    handBtnWrap = null;
+    handBtnEl = null;
+  }
+
+  function drawPixelHand(ctx, cx, cy, scale, colMain, colLight, colShadow) {
+    const s = scale || 1;
+    const ox = Math.round(cx);
+    const oy = Math.round(cy);
+    const px = (x, y, w, h, c) => {
+      ctx.fillStyle = c;
+      ctx.fillRect(Math.round(ox + x * s), Math.round(oy + y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+    };
+    // Subtle dark shadow for contrast
+    px(-11, -2, 22, 16, colShadow);
+    // Palm
+    px(-10, -3, 20, 16, colMain);
+    px(-8, 13, 16, 4, colMain);
+    px(-7, -1, 10, 10, colLight);
+    // 5 fingers (thumb, index, middle, ring, pinky)
+    px(-15, 2, 5, 10, colMain);
+    px(-16, -2, 4, 6, colMain);
+    px(-10, -18, 4, 16, colMain);
+    px(-5, -23, 4, 21, colMain);
+    px(1, -21, 4, 19, colMain);
+    px(6, -15, 4, 13, colMain);
+    // Finger highlights
+    px(-9, -16, 2, 8, colLight);
+    px(-4, -21, 2, 10, colLight);
+    px(2, -19, 2, 9, colLight);
+    px(7, -13, 2, 6, colLight);
+    px(-14, -1, 2, 4, colLight);
+  }
+
+  function drawHandprintsFrame(ctx, G) {
+    // Soft night dim so the keepsake frame pops
+    ctx.fillStyle = "rgba(11, 13, 27, 0.56)";
+    ctx.fillRect(0, 0, G.W, G.H);
+
+    // Outer wooden pixel frame (x: 32..148, y: 80..220)
+    ctx.fillStyle = "#0b0d1b";
+    ctx.fillRect(32, 80, 118, 142);
+    ctx.fillStyle = "#6e472d";
+    ctx.fillRect(31, 79, 118, 142);
+    ctx.fillStyle = "#946341";
+    ctx.fillRect(32, 80, 116, 4);
+    ctx.fillRect(32, 80, 4, 140);
+    ctx.fillStyle = "#4d301d";
+    ctx.fillRect(32, 216, 116, 4);
+    ctx.fillRect(144, 80, 4, 140);
+
+    // White sheet (x: 36..144, y: 84..216)
+    ctx.fillStyle = "#f4f0e8";
+    ctx.fillRect(36, 84, 108, 132);
+    ctx.fillStyle = "#e8e0d0";
+    ctx.fillRect(36, 212, 108, 4);
+    ctx.fillRect(140, 84, 4, 132);
+
+    // Top tiny title strip when empty
+    if (handStage === 0) {
+      ctx.fillStyle = "#8a8599";
+      ctx.font = "bold 7px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("НАША ПАМЯТЬ 2026", 90, 148);
+      ctx.fillStyle = "#c9c0b1";
+      ctx.fillRect(58, 156, 64, 1);
+    }
+
+    // Step 1: Emir's green handprint
+    if (handStage >= 1) {
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      drawPixelHand(ctx, 84, 152, 1.32, "#4eb877", "#7ad69c", "rgba(25,75,45,0.22)");
+      ctx.restore();
+    }
+
+    // Step 2: Amerlana's smaller pink handprint layered slightly on top
+    if (handStage >= 2) {
+      ctx.save();
+      ctx.globalAlpha = 0.86;
+      drawPixelHand(ctx, 96, 158, 1.0, "#ea86a8", "#ffc2d6", "rgba(120,40,70,0.2)");
+      ctx.restore();
+    }
+
+    // Step 3: Fingerprints at top + "А + Э" signature & hearts at bottom
+    if (handStage >= 3) {
+      // Magenta & blue fingerprints
+      ctx.fillStyle = "#d95b96";
+      ctx.fillRect(56, 97, 8, 11);
+      ctx.fillRect(57, 95, 6, 15);
+      ctx.fillStyle = "#f29bb5";
+      ctx.fillRect(58, 98, 2, 5);
+      ctx.fillStyle = "#5c8ee6";
+      ctx.fillRect(114, 97, 8, 11);
+      ctx.fillRect(115, 95, 6, 15);
+      ctx.fillStyle = "#8fb8ff";
+      ctx.fillRect(116, 98, 2, 5);
+
+      // Tiny hearts between fingerprints
+      G.util.drawHeart(ctx, 79, 98, "#e85d7e", 1);
+      G.util.drawHeart(ctx, 93, 98, "#ffcf6b", 1);
+
+      // Signature at bottom
+      ctx.fillStyle = "#1b1f3b";
+      ctx.font = "bold 14px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("А + Э", 90, 204);
+      G.util.drawHeart(ctx, 50, 195, "#e85d7e", 1);
+      G.util.drawHeart(ctx, 123, 195, "#e85d7e", 1);
+    }
+
+    // Caption above frame
+    ctx.fillStyle = "#ffcf6b";
+    ctx.font = "bold 8px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("ОСТАВИМ СЛЕД НА ПАМЯТЬ", 90, 68);
+  }
+
+  function advanceHandprints(G) {
+    if (step !== "handprints" || handStage >= 3) return;
+    handStage++;
+    G.audio.sfx("sparkle");
+    G.fx.vibrate(18);
+    if (handStage === 1) {
+      G.fx.hearts(84, 146, 8);
+      if (handBtnEl) {
+        handBtnEl.textContent = "Приложить ладонь Амерланы 🩷";
+        handBtnEl.className = "px-btn pink";
+      }
+    } else if (handStage === 2) {
+      G.fx.hearts(96, 152, 12);
+      if (handBtnEl) {
+        handBtnEl.textContent = "Подписать «А + Э» ✨";
+        handBtnEl.className = "px-btn";
+      }
+    } else if (handStage === 3) {
+      G.fx.flash(0.85);
+      G.fx.hearts(90, 142, 18);
+      G.fx.burst(90, 150, "#ffcf6b", 14);
+      cleanupHandUI();
+      handFinishTimer = 0.95;
+    }
+  }
+
+  function startHandprints(G) {
+    step = "handprints";
+    handStage = 0;
+    handFinishTimer = -1;
+    cleanupHandUI();
+    const uiLayer = document.getElementById("ui-layer");
+    if (!uiLayer) return;
+    handBtnWrap = G.ui.el("div", {
+      style: "position:absolute;left:12px;right:12px;bottom:24px;display:flex;justify-content:center;pointer-events:none;z-index:38;"
+    }, uiLayer);
+    handBtnEl = G.ui.el("button", {
+      className: "px-btn green",
+      type: "button",
+      text: "Приложить ладонь Эмира 💚",
+      style: "width:100%;max-width:292px;min-height:46px;font-size:14.5px;pointer-events:auto;",
+      onClick: (e) => {
+        e.stopPropagation();
+        advanceHandprints(G);
+      }
+    }, handBtnWrap);
+  }
 
   function clearTypeTimer() {
     if (typeTimer) {
@@ -248,44 +419,44 @@
     if (!uiLayer) return;
 
     const wrap = G.ui.el("div", {
-      style: "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:30px 12px 12px;pointer-events:none;z-index:35;"
+      style: "position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:46px 12px 10px;pointer-events:none;z-index:35;"
     }, uiLayer);
 
     const card = G.ui.el("div", {
-      style: "width:100%;max-width:320px;background:rgba(27,31,59,0.95);border:2px solid #f4f0e8;box-shadow:4px 4px 0 #0b0d1b;padding:13px 12px 12px;text-align:center;color:#f4f0e8;pointer-events:auto;"
+      style: "width:100%;max-width:320px;background:rgba(27,31,59,0.95);border:2px solid #f4f0e8;box-shadow:4px 4px 0 #0b0d1b;padding:10px 11px 10px;text-align:center;color:#f4f0e8;pointer-events:auto;"
     }, wrap);
 
     const badge = G.ui.el("div", {
       className: "scene-date",
       text: "Декабрь · 2026",
-      style: "margin-bottom:8px;"
+      style: "margin-bottom:6px;padding:3px 9px;font-size:12px;"
     }, card);
     badge.style.background = "#b83b4a";
 
     const msgEl = G.ui.el("div", {
       text: "",
-      style: "font-size:16px;line-height:1.34;min-height:82px;color:#f4f0e8;text-shadow:1px 1px 0 #0b0d1b;text-align:center;"
+      style: "font-size:14.5px;line-height:1.28;min-height:72px;color:#f4f0e8;text-shadow:1px 1px 0 #0b0d1b;text-align:center;"
     }, card);
 
     const sigEl = G.ui.el("div", {
       text: SIGNATURE,
-      style: "margin-top:6px;font-size:15.5px;font-weight:700;color:#f29bb5;opacity:0;transition:opacity 0.5s ease;"
+      style: "margin-top:4px;font-size:14.5px;font-weight:700;color:#f29bb5;opacity:0;transition:opacity 0.5s ease;"
     }, card);
 
     const goldEl = G.ui.el("div", {
       text: "С Новым 2027 годом! 🎆",
-      style: "margin-top:7px;font-size:18px;font-weight:700;color:#ffcf6b;text-shadow:2px 2px 0 #0b0d1b;opacity:0;transition:opacity 0.6s ease;"
+      style: "margin-top:5px;font-size:16.5px;font-weight:700;color:#ffcf6b;text-shadow:2px 2px 0 #0b0d1b;opacity:0;transition:opacity 0.6s ease;"
     }, card);
 
     const btns = G.ui.el("div", {
-      style: "margin-top:11px;display:flex;flex-direction:column;gap:7px;width:100%;opacity:0;pointer-events:none;transition:opacity 0.5s ease;"
+      style: "margin-top:8px;display:flex;flex-direction:column;gap:5px;width:100%;opacity:0;pointer-events:none;transition:opacity 0.5s ease;"
     }, card);
 
     G.ui.el("button", {
       className: "px-btn",
       type: "button",
       text: "Наши воспоминания 📸",
-      style: "width:100%;min-height:42px;font-size:15px;",
+      style: "width:100%;min-height:38px;font-size:14px;padding:5px 8px;",
       onClick: (e) => {
         e.stopPropagation();
         G.audio.sfx("tap");
@@ -294,14 +465,14 @@
     }, btns);
 
     const row = G.ui.el("div", {
-      style: "display:flex;gap:7px;width:100%;"
+      style: "display:flex;gap:5px;width:100%;"
     }, btns);
 
     G.ui.el("button", {
       className: "px-btn small dark",
       type: "button",
       text: "Сохранить открытку 💌",
-      style: "flex:1.25;min-height:40px;font-size:12.5px;padding:4px 6px;",
+      style: "flex:1.25;min-height:36px;font-size:12px;padding:4px 5px;",
       onClick: (e) => {
         e.stopPropagation();
         G.audio.sfx("tap");
@@ -313,7 +484,7 @@
       className: "px-btn small pink",
       type: "button",
       text: "Снова ↺",
-      style: "flex:0.75;min-height:40px;font-size:13.5px;padding:4px 6px;",
+      style: "flex:0.75;min-height:36px;font-size:12.5px;padding:4px 5px;",
       onClick: (e) => {
         e.stopPropagation();
         G.audio.sfx("tap");
@@ -321,6 +492,34 @@
         G.goScene("title");
       }
     }, row);
+
+    const row2 = G.ui.el("div", {
+      style: "display:flex;gap:5px;width:100%;"
+    }, btns);
+
+    G.ui.el("button", {
+      className: "px-btn small green",
+      type: "button",
+      text: "Итоги 2026 🏆",
+      style: "flex:1;min-height:36px;font-size:12px;padding:4px 5px;",
+      onClick: (e) => {
+        e.stopPropagation();
+        G.audio.sfx("tap");
+        G.ui.showWrapped();
+      }
+    }, row2);
+
+    G.ui.el("button", {
+      className: "px-btn small dark",
+      type: "button",
+      text: "Конвертик 💌",
+      style: "flex:1;min-height:36px;font-size:12px;padding:4px 5px;border-color:#f29bb5;",
+      onClick: (e) => {
+        e.stopPropagation();
+        G.audio.sfx("tap");
+        G.ui.showReasons();
+      }
+    }, row2);
 
     let idx = 0;
     let finished = false;
@@ -368,7 +567,10 @@
     ],
     run(G) {
       clearTypeTimer();
+      cleanupHandUI();
       step = "walk";
+      handStage = 0;
+      handFinishTimer = -1;
       emirX = -12;
       amerX = 192;
       t = 0;
@@ -395,13 +597,23 @@
       } else if (step === "hug") {
         hugTimer -= dt;
         if (hugTimer <= 0) {
-          step = "polaroid";
-          G.ui.showPolaroids(
-            [{ src: "assets/photos/IMG_0010.jpg", caption: "А + Э" }],
-            "А + Э",
-            () => { showGreetingCard(G); },
-            { buttonText: "Открыть поздравление 🎆" }
-          );
+          startHandprints(G);
+        }
+      } else if (step === "handprints") {
+        if (handFinishTimer >= 0) {
+          handFinishTimer -= dt;
+          if (handFinishTimer <= 0) {
+            handFinishTimer = -1;
+            step = "polaroid";
+            G.ui.showPolaroids(
+              [{ src: "assets/photos/IMG_0010.jpg", caption: "А + Э" }],
+              "А + Э",
+              () => { showGreetingCard(G); },
+              { buttonText: "Открыть поздравление 🎆" }
+            );
+          }
+        } else if (G.input.tap || G.input.keyTap === " " || G.input.keyTap === "Enter") {
+          advanceHandprints(G);
         }
       }
     },
@@ -422,6 +634,9 @@
           amerOutfit: "winter",
           frame: Math.floor(t * 2.4)
         });
+        if (step === "handprints") {
+          drawHandprintsFrame(ctx, G);
+        }
       }
     }
   });

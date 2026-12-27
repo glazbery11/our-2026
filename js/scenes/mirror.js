@@ -27,6 +27,7 @@
   let lastResultTimer = 0;
   let pose = "idle";
   let shutterGlow = 0;
+  let flyingPolaroids = [];
 
   function configureStage() {
     if (assist) {
@@ -70,6 +71,7 @@
     lastResultTimer = 0;
     pose = "idle";
     shutterGlow = 0;
+    flyingPolaroids = [];
     configureStage();
   }
 
@@ -151,8 +153,42 @@
     ctx.restore();
   }
 
+  function drawFlyingPolaroids(ctx) {
+    flyingPolaroids.forEach((fp) => {
+      const p = 1 - Math.max(0, fp.life / fp.maxLife);
+      const alpha = p < 0.7 ? 1 : Math.max(0, (1 - p) / 0.3);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(Math.round(fp.x), Math.round(fp.y));
+      ctx.rotate(fp.rot);
+      ctx.fillStyle = "#0b0d1b";
+      ctx.fillRect(-13, -15, 28, 34);
+      ctx.fillStyle = "#f4f0e8";
+      ctx.fillRect(-13, -16, 26, 32);
+      // Dark photo interior + tiny pixel silhouette pair
+      ctx.fillStyle = "#252b4a";
+      ctx.fillRect(-10, -13, 20, 20);
+      ctx.fillStyle = "#ffcf6b";
+      ctx.fillRect(-8, -11, 3, 2);
+      ctx.fillRect(4, -9, 2, 2);
+      ctx.fillStyle = "#69c98c";
+      ctx.fillRect(-5, -4, 4, 8);
+      ctx.fillStyle = "#f29bb5";
+      ctx.fillRect(1, -3, 4, 7);
+      ctx.fillStyle = "#f0d0b8";
+      ctx.fillRect(-5, -8, 4, 4);
+      ctx.fillRect(1, -7, 4, 4);
+      // Little gold dot caption
+      ctx.fillStyle = "#b83b4a";
+      ctx.fillRect(-4, 10, 8, 2);
+      ctx.restore();
+    });
+  }
+
   function drawViewfinder(ctx, G) {
-    const col = lastResult === "hit" && lastResultTimer > 0
+    const half = zoneWidth / 2;
+    const inGreen = lockTimer <= 0 && cursor >= zoneCenter - half && cursor <= zoneCenter + half;
+    const col = (lastResult === "hit" && lastResultTimer > 0) || inGreen
       ? "#69c98c"
       : (lastResult === "miss" && lastResultTimer > 0 ? "#b83b4a" : "rgba(244, 240, 232, 0.72)");
     ctx.fillStyle = col;
@@ -175,6 +211,18 @@
     // Bottom-right
     ctx.fillRect(right - len, bot - thick, len, thick);
     ctx.fillRect(right - thick, bot - len, thick, len);
+
+    // Green [AF OK] badge when cursor is inside the sweet zone
+    if (inGreen) {
+      ctx.fillStyle = "#0b0d1b";
+      ctx.fillRect(left + 4, top + 4, 34, 10);
+      ctx.fillStyle = "#69c98c";
+      ctx.fillRect(left + 5, top + 5, 32, 8);
+      ctx.fillStyle = "#0b0d1b";
+      ctx.font = "bold 6px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("AF OK", left + 8, top + 11);
+    }
 
     // Subtle REC/CAM pixel dot
     if (Math.floor(t * 2) % 2 === 0) {
@@ -278,6 +326,12 @@
         t += dt;
         if (lastResultTimer > 0) lastResultTimer = Math.max(0, lastResultTimer - dt);
         if (shutterGlow > 0) shutterGlow = Math.max(0, shutterGlow - dt * 2.2);
+        flyingPolaroids.forEach((fp) => {
+          fp.life -= dt;
+          fp.y -= 26 * dt;
+          fp.x += fp.vx * dt;
+        });
+        flyingPolaroids = flyingPolaroids.filter((fp) => fp.life > 0);
 
         if (finishDelay > 0) {
           finishDelay -= dt;
@@ -324,6 +378,14 @@
           G.fx.hearts(MIRROR_CX, 152, 6);
           G.audio.sfx("sparkle");
           G.ui.toast("Щёлк! Идеально ✨", true);
+          flyingPolaroids.push({
+            x: 138,
+            y: 112,
+            vx: -4 + Math.random() * 8,
+            rot: (shots % 2 === 0 ? -0.14 : 0.14),
+            life: 1.1,
+            maxLife: 1.1
+          });
 
           if (shots >= 3) {
             finishDelay = 0.55;
@@ -371,6 +433,7 @@
         });
 
         drawViewfinder(ctx, G);
+        drawFlyingPolaroids(ctx);
         drawTimingBar(ctx, G);
       }
     },

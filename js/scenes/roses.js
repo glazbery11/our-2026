@@ -12,6 +12,10 @@
   let thornHits = 0;
   let assist = false;
   let spawned = 0;
+  let rosesSpawned = 0;
+  let bubble5Shown = false;
+  let bubble10Shown = false;
+  let amerJumpTimer = 0;
   let spawnTimer = 0.35;
   let playerX = 90;
   let targetX = 90;
@@ -27,6 +31,10 @@
     thornHits = 0;
     assist = false;
     spawned = 0;
+    rosesSpawned = 0;
+    bubble5Shown = false;
+    bubble10Shown = false;
+    amerJumpTimer = 0;
     spawnTimer = 0.32;
     playerX = 90;
     targetX = 90;
@@ -40,13 +48,18 @@
     // First 3 drops are always roses for a friendly start
     const thornChance = spawned < 3 ? 0 : (assist ? 0.08 : 0.24);
     const isThorn = Math.random() < thornChance;
+    let kind = isThorn ? "thorn" : "rose";
+    if (!isThorn) {
+      rosesSpawned++;
+      if (rosesSpawned % 5 === 0) kind = "gold_rose";
+    }
     const x = 18 + Math.random() * 144;
     const baseSpeed = isThorn
       ? (assist ? 42 + Math.random() * 10 : 62 + Math.random() * 20)
-      : (assist ? 50 + Math.random() * 14 : 58 + Math.random() * 22);
+      : (kind === "gold_rose" ? 54 + Math.random() * 14 : (assist ? 50 + Math.random() * 14 : 58 + Math.random() * 22));
 
     items.push({
-      kind: isThorn ? "thorn" : "rose",
+      kind,
       x,
       baseX: x,
       y: 36,
@@ -56,6 +69,35 @@
       done: false
     });
     spawned++;
+  }
+
+  function drawGoldRose(ctx, x, y) {
+    const ox = Math.round(x);
+    const oy = Math.round(y);
+    // Warm twinkle halo
+    if (Math.floor(t * 9) % 2 === 0) {
+      ctx.fillStyle = "rgba(255, 242, 184, 0.5)";
+      ctx.fillRect(ox - 6, oy - 6, 12, 12);
+    }
+    ctx.fillStyle = "#3d754a";
+    ctx.fillRect(ox - 1, oy + 3, 2, 5);
+    ctx.fillStyle = "#69c98c";
+    ctx.fillRect(ox - 4, oy + 3, 3, 2);
+    ctx.fillRect(ox + 1, oy + 2, 3, 2);
+    ctx.fillStyle = "#382a10";
+    ctx.fillRect(ox - 4, oy - 4, 8, 8);
+    ctx.fillStyle = "#ffcf6b";
+    ctx.fillRect(ox - 3, oy - 3, 6, 6);
+    ctx.fillRect(ox - 4, oy - 2, 8, 4);
+    ctx.fillRect(ox - 2, oy - 4, 4, 8);
+    ctx.fillStyle = "#fff2b8";
+    ctx.fillRect(ox - 2, oy - 3, 3, 2);
+    ctx.fillStyle = "#d9922b";
+    ctx.fillRect(ox - 1, oy - 1, 2, 2);
+    // Sparkle pixels
+    ctx.fillStyle = "#fffcf0";
+    ctx.fillRect(ox + 5, oy - 5, 1, 1);
+    ctx.fillRect(ox - 6, oy - 2, 1, 1);
   }
 
   function drawRose(ctx, x, y) {
@@ -207,6 +249,7 @@
         t += dt;
         if (bounceTimer > 0) bounceTimer = Math.max(0, bounceTimer - dt);
         if (hurtTimer > 0) hurtTimer = Math.max(0, hurtTimer - dt);
+        if (amerJumpTimer > 0) amerJumpTimer = Math.max(0, amerJumpTimer - dt);
 
         // Input: drag/hold pointer, single tap, or Left/Right arrow keys
         if (G.input.held) {
@@ -248,14 +291,32 @@
           const dx = Math.abs(it.x - playerX);
           const dy = Math.abs(it.y - catchY);
 
-          if (it.kind === "rose" && dx <= roseHitX && dy <= roseHitY) {
+          if ((it.kind === "rose" || it.kind === "gold_rose") && dx <= roseHitX && dy <= roseHitY) {
             it.done = true;
-            caught = Math.min(TARGET_ROSES, caught + 1);
-            bounceTimer = 0.18;
-            const pitch = 520 + (caught / TARGET_ROSES) * 260;
-            G.audio.playTone(pitch, 0.08, "triangle", 0.055, pitch + 90);
-            G.fx.hearts(playerX, catchY - 6, 3);
-            popups.push({ x: playerX, y: catchY - 12, text: "+1", c: "#69c98c", life: 0.55 });
+            const isGold = it.kind === "gold_rose";
+            caught = Math.min(TARGET_ROSES, caught + (isGold ? 2 : 1));
+            bounceTimer = isGold ? 0.26 : 0.18;
+            const pitch = (isGold ? 660 : 520) + (caught / TARGET_ROSES) * 260;
+            if (isGold) {
+              G.audio.sfx("sparkle");
+              G.fx.hearts(playerX, catchY - 6, 8);
+              G.fx.burst(playerX, catchY - 4, "#ffcf6b", 10);
+              popups.push({ x: playerX, y: catchY - 12, text: "+2 ✨", c: "#ffcf6b", life: 0.72 });
+            } else {
+              G.audio.playTone(pitch, 0.08, "triangle", 0.055, pitch + 90);
+              G.fx.hearts(playerX, catchY - 6, 3);
+              popups.push({ x: playerX, y: catchY - 12, text: "+1", c: "#69c98c", life: 0.55 });
+            }
+
+            if (caught >= 5 && !bubble5Shown) {
+              bubble5Shown = true;
+              amerJumpTimer = 0.7;
+              G.fx.bubble(132, 198, "Ого, какой букет! 🌹", 1450);
+            } else if (caught >= 10 && !bubble10Shown) {
+              bubble10Shown = true;
+              amerJumpTimer = 0.7;
+              G.fx.bubble(132, 198, "Маме точно понравится!", 1500);
+            }
           } else if (it.kind === "thorn" && dx <= thornHitX && dy <= thornHitY) {
             it.done = true;
             caught = Math.max(0, caught - 1);
@@ -295,17 +356,19 @@
         ctx.fillRect(0, 0, G.W, 130);
 
         // Amerlana cheering from the lit stone landing near the stairs
-        G.Sprites.drawChar(ctx, "amerlana", 132, 240, {
+        const amerY = 240 - (amerJumpTimer > 0 ? Math.abs(Math.sin(t * 14)) * 5 : 0);
+        G.Sprites.drawChar(ctx, "amerlana", 132, amerY, {
           hair: "blonde",
           outfit: "black_dress",
-          pose: caught >= 12 ? "happy" : "idle",
+          pose: (caught >= 12 || amerJumpTimer > 0) ? "happy" : "idle",
           frame: Math.floor(t * 2.5),
           facing: "left"
         });
 
         // Falling roses & thorny branches
         for (const it of items) {
-          if (it.kind === "rose") drawRose(ctx, it.x, it.y);
+          if (it.kind === "gold_rose") drawGoldRose(ctx, it.x, it.y);
+          else if (it.kind === "rose") drawRose(ctx, it.x, it.y);
           else drawThorn(ctx, it.x, it.y);
         }
 
