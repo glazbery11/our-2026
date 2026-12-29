@@ -336,7 +336,7 @@
   Game.registerScene({
     id: "ball",
     order: 8,
-    dateLabel: "Осень",
+    dateLabel: "3 октября",
     title: "Бал",
     bg: "ball",
     cast: [
@@ -589,8 +589,11 @@
       }, 1350);
     },
     photos: [
-      { src: "assets/photos/ball.jpg", caption: "Бал. Танец, который я никогда не забуду" }
+      { src: "assets/photos/IMG_8899.jpg", caption: "3 октября — бал! Смокинг и чёрное платье ✨" },
+      { src: "assets/photos/IMG_8975.jpg", caption: "Как кадр из кино 💃" },
+      { src: "assets/photos/IMG_8987.jpg", caption: "Наше фото в круглом зеркале" },
+      { src: "assets/photos/ball.jpg", caption: "Танец, который я никогда не забуду" }
     ],
-    caption: "Бал. Танец, который я никогда не забуду"
+    caption: "3 октября — бал и танец, который я никогда не забуду"
   });
 })();

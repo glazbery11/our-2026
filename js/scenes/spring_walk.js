@@ -39,7 +39,7 @@
   Game.registerScene({
     id: "spring_walk",
     order: 2,
-    dateLabel: "Апрель",
+    dateLabel: "25–26 апреля",
     title: "Ночные прогулки",
     bg: "street",
     cast: [
@@ -265,9 +265,8 @@
     },
     photos: [
       { src: "assets/photos/IMG_6118.jpg", caption: "Ночные прогулки по Алматы" },
-      { src: "assets/photos/IMG_6323.jpg", caption: "Чай на солнечной террасе" },
-      { src: "assets/photos/IMG_6391.jpg", caption: "Ночные огни города" }
+      { src: "assets/photos/IMG_6323.jpg", caption: "Чай на солнечной террасе" }
     ],
-    caption: "Наша весна: ночные улицы, чай на солнечной террасе и огни города"
+    caption: "Наша весна: ночные улицы и чай на солнечной террасе"
   });
 })();

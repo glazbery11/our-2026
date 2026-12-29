@@ -142,8 +142,8 @@ body.debug #garland::before {
 
 .bulb {
   position: relative;
-  width: 8px;
-  height: 10px;
+  width: 6px;
+  height: 9px;
   margin-top: 2px;
   background: #3a3f63;
   border: 1px solid var(--shadow);
@@ -1837,6 +1837,113 @@ body.debug #garland::before {
   width: 100%;
   accent-color: var(--garland);
   height: 24px;
+}
+
+/* v8 additions: Study memory grid, Dream room bar, Vault meme card */
+.capsule-meme {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: var(--snow);
+  color: var(--shadow);
+  border: 2px solid var(--shadow);
+  padding: 4px 6px;
+  text-align: left;
+}
+.capsule-meme img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border: 1px solid var(--shadow);
+  flex-shrink: 0;
+}
+.capsule-meme span {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+
+.memory-overlay {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 76px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  z-index: 35;
+}
+.memory-stats {
+  padding: 4px 10px;
+  background: rgba(17, 20, 40, 0.92);
+  border: 2px solid var(--garland);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--garland);
+}
+.memory-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 100%;
+  max-width: 286px;
+}
+.mem-card {
+  height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font);
+  background: linear-gradient(155deg, #3c345d 0%, #242140 100%);
+  border: 2px solid var(--snow);
+  box-shadow: 2px 2px 0 var(--shadow);
+  color: var(--pink);
+  cursor: pointer;
+}
+.mem-card.open {
+  background: #4e3b54;
+  border-color: var(--garland);
+  color: var(--snow);
+}
+.mem-card.matched {
+  background: #244a3c;
+  border-color: var(--green);
+  color: var(--snow);
+}
+.mem-q { font-size: 22px; line-height: 1; }
+.mem-icon { font-size: 22px; line-height: 1; }
+.mem-lbl { font-size: 10.5px; font-weight: 700; }
+
+.dreams-bar {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 12px;
+  background: rgba(27, 31, 59, 0.95);
+  border: 2px solid var(--snow);
+  box-shadow: 3px 3px 0 var(--shadow);
+  padding: 8px 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+  z-index: 35;
+}
+.dreams-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--garland);
+  text-align: center;
+}
+.dreams-opts {
+  display: flex;
+  gap: 5px;
+  width: 100%;
 }
 
 /* Postcard preview modal */

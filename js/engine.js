@@ -27,13 +27,16 @@
   const SAVE_KEY = "our2026_save_v1";
   const SAFE_CODE = "2903";
   const ACHIEVEMENTS = [
-    { id: "match",     icon: "💌", title: "Судьба в боте",     desc: "Нашла Эмира в Дайвинчике" },
-    { id: "bar",       icon: "🍸", title: "Шеф-бармен",        desc: "Смешала 3 коктейля в подземном баре" },
-    { id: "mirror",    icon: "📸", title: "Идеальный кадр",    desc: "Сделала 3 снимка у зеркала" },
-    { id: "roses",     icon: "🌹", title: "Королева роз",      desc: "Собрала букет для мамы" },
-    { id: "cinnabons", icon: "🥐", title: "Синнабон-мастер",   desc: "Спасла вторую партию булочек" },
-    { id: "vault",     icon: "🔐", title: "Хранитель секретов", desc: "Открыла сейф 2903" },
-    { id: "sky",       icon: "✨", title: "Звездопад для двоих", desc: "Нашла секрет звёздного неба" }
+    { id: "match",          icon: "💌", title: "Судьба в боте",       desc: "Нашла Эмира в Дайвинчике" },
+    { id: "viewpoint",      icon: "🌃", title: "Звёзды Алматы",       desc: "Зажгла созвездие А + Э над городом" },
+    { id: "bar",            icon: "🍸", title: "Шеф-бармен",          desc: "Смешала 3 коктейля в подземном баре" },
+    { id: "mirror",         icon: "📸", title: "Идеальный кадр",      desc: "Сделала 3 снимка у зеркала" },
+    { id: "plushies",       icon: "🧸", title: "Королева плюшей",     desc: "Достала капибару, мишку и хомяка" },
+    { id: "roses",          icon: "🌹", title: "Королева роз",        desc: "Собрала букет для мамы" },
+    { id: "cinnabons",      icon: "🥐", title: "Синнабон-мастер",     desc: "Спасла вторую партию булочек" },
+    { id: "winter_kitchen", icon: "🥟", title: "Шеф-повар зимы",      desc: "Приготовила салат и 8 пельмешек" },
+    { id: "vault",          icon: "🔐", title: "Хранитель секретов",  desc: "Открыла сейф 2903" },
+    { id: "sky",            icon: "✨", title: "Звездопад для двоих", desc: "Нашла секрет звёздного неба" }
   ];
   const SCENE_CLUES = {
     match:     { slot: "1", digit: "2" },
@@ -43,10 +46,13 @@
   };
   const SCENE_ACHS = {
     match: "match",
+    viewpoint: "viewpoint",
     bar: "bar",
     mirror: "mirror",
+    plushies: "plushies",
     roses: "roses",
-    cinnabons: "cinnabons"
+    cinnabons: "cinnabons",
+    winter_kitchen: "winter_kitchen"
   };
 
   function defaultSave() {
@@ -567,11 +573,11 @@
   }
 
   function defaultAmbientFor(id) {
-    if (["spring_walk", "bar", "mirror", "birthday", "ball"].includes(id)) return "bokeh";
+    if (["spring_walk", "viewpoint", "bar", "mirror", "birthday", "cinema", "ball"].includes(id)) return "bokeh";
     if (id === "roses") return "petals";
-    if (id === "mountains") return "sunmotes";
+    if (id === "mountains" || id === "study_date") return "sunmotes";
     if (id === "halloween") return "embers";
-    if (id === "cinnabons") return "warm";
+    if (id === "plushies" || id === "cinnabons" || id === "winter_kitchen" || id === "dreams") return "warm";
     return "none";
   }
 
@@ -1069,14 +1075,20 @@
       const JOURNAL_BLURBS = {
         match: "Знакомство в боте «Дайвинчик» — один лайк, который изменил год.",
         spring_walk: "Ночные прогулки по Алматы, фонари и тёплый весенний воздух.",
+        viewpoint: "Ночная смотровая, Есентай и созвездие А + Э над огнями города.",
         bar: "Подземный бар, наш вайб и три фирменных коктейля.",
         mirror: "Зеркало возле старого дома — там всегда выходили лучшие фото.",
+        plushies: "Гигантские капибары, зелёный инопланетянин и крутой хомяк в кожанке!",
         roses: "Огромный букет розовых роз на день рождения твоей мамы.",
         mountains: "Горы втроём с другом, солнце и ледяной ручей.",
         birthday: "Пионы в полночь, гирлянды, торт в караоке и твои глаза.",
-        ball: "Осенний бал и наш самый красивый танец.",
+        cinema: "Кино в темноте и большое ведёрко попкорна на двоих.",
+        study_date: "Айс-матча, конспекты и блокнот Куроми в уютной кофейне.",
+        ball: "3 октября — бал, круглое зеркало и наш самый красивый танец.",
         halloween: "Паутина, вспышки и доска MISSING.",
         cinnabons: "Первый противень сожгли, второй вышел золотым и идеальным.",
+        winter_kitchen: "Хрустящие баклажаны с фетой и ночная лепка пельменей под кино.",
+        dreams: "Комната нашей мечты на будущий 2027 год.",
         finale: "Новый год вместе — спасибо за этот 2026 ❤️"
       };
 
@@ -1269,7 +1281,7 @@
             { icon: "🔐", title: "Секретный сейф", sub: save.getFlag("vaultUnlocked") ? "Открыт ✅" : "Код 4 цифры", fn: () => ui.showVault && ui.showVault() },
             { icon: "🧩", title: "Фотопазл", sub: save.getFlag("puzzleSolved") ? "Собран ✅" : "3×3 и 4×4", fn: () => ui.showPhotoPuzzle && ui.showPhotoPuzzle() },
             { icon: "⚡", title: "Мост сердец", sub: save.getFlag("circuitSolved") ? "Соединён ✅" : "Линии и логика", fn: () => ui.showHeartCircuit && ui.showHeartCircuit() },
-            { icon: "👗", title: "Наши образы", sub: "9 эпох 2026", fn: () => ui.showLookbook && ui.showLookbook() },
+            { icon: "👗", title: "Наши образы", sub: "11 эпох 2026", fn: () => ui.showLookbook && ui.showLookbook() },
             { icon: "💌", title: "Конвертик", sub: "8 причин", fn: () => ui.showReasons() },
             { icon: "🏆", title: "Итоги 2026", sub: "Наш год в цифрах", fn: () => ui.showWrapped() },
             { icon: "📸", title: "Фотоальбом", sub: `${allPhotosCache.length} фото`, fn: () => ui.showGallery() },
@@ -1438,12 +1450,12 @@
       ui.el("div", { className: "wrapped-hero-sub", text: "вместе с 29 марта 2026" }, card);
 
       const stats = [
-        { val: "11", lbl: "глав пройдено" },
+        { val: "17", lbl: "глав пройдено" },
         { val: "15", lbl: "роз для мамы" },
         { val: "3", lbl: "коктейля в баре" },
         { val: "5", lbl: "желаний у торта" },
         { val: "1 + 7", lbl: "сожжённый и золотые синнабоны" },
-        { val: "3/3", lbl: "кадра у зеркала" }
+        { val: "3 + 8", lbl: "плюша и пельмешек" }
       ];
       const grid = ui.el("div", { className: "wrapped-stat-grid" }, card);
       stats.forEach((s) => {
@@ -1612,6 +1624,16 @@
           sceneTitle: sc.title
         });
       });
+    });
+    // Bonus standalone memories in Photo Album
+    [
+      { src: "assets/photos/IMG_6691.jpg", short: "5 мая", caption: "5 мая — Тест на жену: 0% неудача = 100% идеальная 😂" },
+      { src: "assets/photos/IMG_9611.jpg", short: "7 нояб.", caption: "7 ноября — Подарок: набор ресничек 🎀" },
+      { src: "assets/photos/IMG_9726.jpg", short: "18 нояб.", caption: "18 ноября — Блёстки, бантик и колечко ✨" }
+    ].forEach((b) => {
+      if (seen[b.src]) return;
+      seen[b.src] = true;
+      allPhotosCache.push({ src: b.src, caption: b.caption, short: b.short, sceneTitle: "Бонус" });
     });
   }
 

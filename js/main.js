@@ -4,14 +4,20 @@
     "title",
     "match",
     "spring_walk",
+    "viewpoint",
     "bar",
     "mirror",
+    "plushies",
     "roses",
     "mountains",
     "birthday",
+    "cinema",
+    "study_date",
     "ball",
     "halloween",
     "cinnabons",
+    "winter_kitchen",
+    "dreams",
     "finale"
   ];
   window.Game.start(ORDER);

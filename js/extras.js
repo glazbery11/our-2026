@@ -54,12 +54,17 @@
         text: "Ты помнишь нашу дату — 29 марта. Спасибо, что сохранила каждую секунду нашего 2026 ❤️ Это наша секретная капсула."
       }, card);
 
+      // Bonus meme proof polaroid inside secret capsule
+      const meme = ui.el("div", { className: "capsule-meme" }, card);
+      ui.el("img", { src: "assets/photos/IMG_6691.jpg", alt: "Тест на жену 0%" }, meme);
+      ui.el("span", { text: "Секретный тест: 0% неудача = 100% идеальная жена 😂❤️" }, meme);
+
       const grid = ui.el("div", { className: "bonus-grid", style: "width:100%;" }, card);
       [
         { icon: "🌠", title: "Письмо в 2027", sub: "3 желания", fn: () => ui.showFutureLetter() },
         { icon: "🧩", title: "Фотопазл", sub: "Собери фото", fn: () => ui.showPhotoPuzzle() },
         { icon: "⚡", title: "Мост сердец", sub: "Мини-игра", fn: () => ui.showHeartCircuit() },
-        { icon: "👗", title: "Наши образы", sub: "9 эпох 2026", fn: () => ui.showLookbook() }
+        { icon: "👗", title: "Наши образы", sub: "11 эпох 2026", fn: () => ui.showLookbook() }
       ].forEach((b) => {
         const el = ui.el("button", {
           type: "button",
@@ -188,7 +193,7 @@
   // ---------- 2. Photo Puzzle (3x3 / 4x4 tile swap) ----------
   ui.showPhotoPuzzle = function (onClose) {
     const PHOTOS = [
-      { label: "Бал", src: "assets/photos/ball.jpg" },
+      { label: "Бал", src: "assets/photos/IMG_8987.jpg" },
       { label: "ДР", src: "assets/photos/IMG_7874.jpg" },
       { label: "Горы", src: "assets/photos/mountains_trio.jpg" },
       { label: "А + Э", src: "assets/photos/IMG_0010.jpg" }
@@ -574,9 +579,11 @@
       { label: "Июнь · Розы",        emir: "tee_dark",  hair: "blonde",     amer: "black_dress",           pair: null },
       { label: "Июль · Горы",        emir: "tee_beige", hair: "blonde",     amer: "black_crop",            pair: null },
       { label: "25 июля · ДР",       emir: "tee_white", hair: "blonde",     amer: "white_dress",           pair: null },
-      { label: "Осень · Бал",        emir: "suit",      hair: "honey",      amer: "black_gown",            pair: "dip", pairLabel: "Танец 💃" },
+      { label: "Сентябрь · Кофейня", emir: "tee_beige", hair: "honey",      amer: "black_top_brown_pants", pair: null },
+      { label: "3 окт. · Бал",       emir: "suit",      hair: "honey",      amer: "black_gown",            pair: "dip", pairLabel: "Танец 💃" },
       { label: "Хэллоуин",           emir: "jacket",    hair: "dark_pink",  amer: "fur",                   pair: null },
       { label: "Ноябрь · Кухня",     emir: "home",      hair: "blonde",     amer: "home",                  pair: null },
+      { label: "Декабрь · Пельмени", emir: "home",      hair: "pinkpurple", amer: "home",                  pair: null },
       { label: "Декабрь · НГ",       emir: "winter",    hair: "pinkpurple", amer: "winter",                pair: "hug", pairLabel: "Обнять ❤️" }
     ];
     let idx = 0;
