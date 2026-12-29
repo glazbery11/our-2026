@@ -147,6 +147,7 @@
           setTimeout(() => G.fx.heartFirework(128, 112), 480);
           G.fx.confetti(32);
           G.audio.sfx("success");
+          if (G.achieve) G.achieve("sky");
           G.ui.toast("Секрет найден! А + Э ❤️", true);
         } else if (skyTaps > 5) {
           G.fx.heartFirework(tap.x, Math.max(55, Math.min(130, tap.y)));

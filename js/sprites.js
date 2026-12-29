@@ -505,9 +505,165 @@
     ctx.restore();
   }
 
+  function drawPortrait(ctx, who, opts) {
+    opts = opts || {};
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+
+    // Cozy dark-navy backdrop with 1px inner border
+    px(ctx, 0, 0, 24, 24, "#151933");
+    px(ctx, 0, 0, 24, 1, "#3d4470");
+    px(ctx, 0, 23, 24, 1, "#3d4470");
+    px(ctx, 0, 0, 1, 24, "#3d4470");
+    px(ctx, 23, 0, 1, 24, "#3d4470");
+    // Subtle corner twinkle pixels
+    px(ctx, 2, 2, 1, 1, "rgba(255,207,107,0.45)");
+    px(ctx, 21, 3, 1, 1, "rgba(242,155,181,0.45)");
+
+    if (who === "amerlana") {
+      const hair = AMER_HAIR[opts.hair] || AMER_HAIR.dark;
+      const outfit = AMER_OUTFITS[opts.outfit] || AMER_OUTFITS.black_top_brown_pants;
+      // Long hair back layer
+      px(ctx, 4, 4, 16, 17, hair.shade);
+      px(ctx, 5, 3, 14, 3, hair.root || hair.main);
+      // Shoulders
+      const topCol = outfit.coat ? outfit.top : outfit.top;
+      px(ctx, 5, 19, 14, 4, topCol);
+      px(ctx, 5, 19, 2, 4, outfit.topSh);
+      px(ctx, 17, 19, 2, 4, outfit.topSh);
+      if (outfit.dress) {
+        px(ctx, 7, 18, 10, 2, SKIN);
+        px(ctx, 7, 18, 1, 5, topCol);
+        px(ctx, 16, 18, 1, 5, topCol);
+      } else if (outfit.scarf) {
+        px(ctx, 6, 18, 12, 3, "#f4f0e8");
+        px(ctx, 7, 20, 3, 3, "#e5ddd0");
+      } else if (outfit.coat) {
+        px(ctx, 10, 19, 4, 4, "#1c1a1f");
+      }
+      // Neck & signature black choker
+      px(ctx, 10, 16, 4, 3, SKIN);
+      px(ctx, 9, 17, 6, 1, "#18161a");
+      // Face
+      px(ctx, 6, 7, 12, 9, SKIN);
+      px(ctx, 7, 16, 10, 1, SKIN_SH);
+      // Rosy blush
+      px(ctx, 7, 13, 2, 1, BLUSH);
+      px(ctx, 15, 13, 2, 1, BLUSH);
+      // Front hair & side locks framing face
+      px(ctx, 5, 4, 14, 3, hair.root || hair.main);
+      px(ctx, 4, 6, 16, 2, hair.main);
+      px(ctx, 4, 8, 2, 12, hair.main);
+      px(ctx, 18, 8, 2, 12, hair.main);
+      px(ctx, 7, 5, 3, 1, hair.hi);
+      px(ctx, 14, 5, 3, 1, hair.hi);
+      if (hair.streak) {
+        px(ctx, 5, 8, 1, 11, hair.streak);
+        px(ctx, 18, 8, 1, 11, hair.streak);
+      }
+      // Eyes (or shades)
+      if (outfit.shades) {
+        px(ctx, 6, 10, 12, 3, "#15141a");
+        px(ctx, 7, 10, 2, 1, "#6b748f");
+        px(ctx, 14, 10, 2, 1, "#6b748f");
+      } else if (isBlinking("amerlana", opts)) {
+        px(ctx, 8, 12, 2, 1, EYE);
+        px(ctx, 14, 12, 2, 1, EYE);
+      } else {
+        px(ctx, 8, 10, 2, 3, EYE);
+        px(ctx, 14, 10, 2, 3, EYE);
+        px(ctx, 8, 10, 1, 1, "#fff");
+        px(ctx, 14, 10, 1, 1, "#fff");
+      }
+      // Smile
+      px(ctx, 10, 14, 4, 1, "#b86470");
+    } else if (who === "friend") {
+      // Shoulders (black tee)
+      px(ctx, 4, 19, 16, 4, "#22232a");
+      px(ctx, 4, 19, 2, 4, "#16171c");
+      px(ctx, 18, 19, 2, 4, "#16171c");
+      // Neck
+      px(ctx, 10, 16, 4, 3, SKIN_SH);
+      // Face & ears
+      px(ctx, 6, 7, 12, 9, SKIN);
+      px(ctx, 5, 10, 1, 3, SKIN_SH);
+      px(ctx, 18, 10, 1, 3, SKIN_SH);
+      px(ctx, 7, 16, 10, 1, SKIN_SH);
+      // Voluminous dark hair (no glasses)
+      px(ctx, 5, 2, 14, 5, "#232024");
+      px(ctx, 4, 5, 16, 4, "#232024");
+      px(ctx, 8, 3, 5, 1, "#3b353c");
+      // Eyes & friendly grin
+      if (isBlinking("friend", opts)) {
+        px(ctx, 8, 12, 2, 1, EYE);
+        px(ctx, 14, 12, 2, 1, EYE);
+      } else {
+        px(ctx, 8, 10, 2, 2, EYE);
+        px(ctx, 14, 10, 2, 2, EYE);
+      }
+      px(ctx, 9, 14, 6, 1, "#a86a62");
+    } else {
+      // Emir close-up bust
+      const outfit = EMIR_OUTFITS[opts.outfit] || EMIR_OUTFITS.tee_white;
+      // Shoulders & collar
+      px(ctx, 4, 19, 16, 4, outfit.top);
+      px(ctx, 4, 19, 2, 4, outfit.topSh);
+      px(ctx, 18, 19, 2, 4, outfit.topSh);
+      if (outfit.suit) {
+        px(ctx, 4, 19, 4, 4, "#1c1d24");
+        px(ctx, 16, 19, 4, 4, "#1c1d24");
+        px(ctx, 8, 19, 2, 4, "#2d2f3a");
+        px(ctx, 14, 19, 2, 4, "#2d2f3a");
+        px(ctx, 10, 19, 4, 2, "#111218");
+      } else if (outfit.scarf) {
+        px(ctx, 5, 18, 14, 4, "#b83b4a");
+        px(ctx, 13, 20, 3, 3, "#ffcf6b");
+      } else if (outfit.jacket || outfit.shirt) {
+        px(ctx, 4, 19, 4, 4, outfit.sleeve);
+        px(ctx, 16, 19, 4, 4, outfit.sleeve);
+        px(ctx, 8, 19, 1, 4, outfit.trim);
+        px(ctx, 15, 19, 1, 4, outfit.trim);
+      }
+      // Neck
+      px(ctx, 10, 16, 4, 3, SKIN_SH);
+      // Face & ears
+      px(ctx, 6, 7, 12, 9, SKIN);
+      px(ctx, 5, 10, 1, 3, SKIN_SH);
+      px(ctx, 18, 10, 1, 3, SKIN_SH);
+      px(ctx, 7, 16, 10, 1, SKIN_SH);
+      // Short straight black hair with bangs
+      px(ctx, 5, 3, 14, 3, "#1d1b20");
+      px(ctx, 4, 5, 16, 3, "#1d1b20");
+      px(ctx, 5, 8, 4, 1, "#1d1b20");
+      px(ctx, 15, 8, 4, 1, "#1d1b20");
+      px(ctx, 10, 4, 4, 1, "#2f2c36");
+      // Eyes
+      if (isBlinking("emir", opts)) {
+        px(ctx, 8, 11, 2, 1, EYE);
+        px(ctx, 14, 11, 2, 1, EYE);
+      } else {
+        px(ctx, 8, 10, 2, 2, EYE);
+        px(ctx, 14, 10, 2, 2, EYE);
+      }
+      // Signature thin gold metal glasses (#e8c468 top/bridge, #c49635 bottom/sides)
+      px(ctx, 6, 9, 5, 1, "#e8c468");
+      px(ctx, 11, 10, 2, 1, "#e8c468");
+      px(ctx, 13, 9, 5, 1, "#e8c468");
+      px(ctx, 6, 12, 5, 1, "#c49635");
+      px(ctx, 13, 12, 5, 1, "#c49635");
+      px(ctx, 6, 10, 1, 2, "#c49635");
+      px(ctx, 17, 10, 1, 2, "#c49635");
+      // Soft smile
+      px(ctx, 10, 14, 4, 1, "#a86a62");
+    }
+
+    ctx.restore();
+  }
+
   window.Sprites = {
     drawChar,
     drawPair,
+    drawPortrait,
     EMIR_OUTFITS,
     AMER_HAIR,
     AMER_OUTFITS

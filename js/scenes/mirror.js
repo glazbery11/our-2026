@@ -303,8 +303,8 @@
       { who: "amerlana", hair: "dark", outfit: "black_top_brown_pants", x: 112, y: 272, facing: "left" }
     ],
     intro: [
-      "Возле моего старого дома было зеркало…",
-      "Мы просто любили там фоткаться 📸"
+      { speaker: "Эмир", text: "Возле моего старого дома было зеркало…" },
+      { speaker: "Амерлана", text: "Мы просто любили там фоткаться 📸" }
     ],
     drawExtra(ctx, G, phase) {
       if (phase === "card") return;

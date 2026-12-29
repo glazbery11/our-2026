@@ -500,8 +500,8 @@
     G.ui.el("button", {
       className: "px-btn small green",
       type: "button",
-      text: "Итоги 2026 🏆",
-      style: "flex:1;min-height:36px;font-size:12px;padding:4px 5px;",
+      text: "Итоги 🏆",
+      style: "flex:1;min-width:0;min-height:36px;font-size:11.5px;padding:4px 3px;",
       onClick: (e) => {
         e.stopPropagation();
         G.audio.sfx("tap");
@@ -513,11 +513,23 @@
       className: "px-btn small dark",
       type: "button",
       text: "Конвертик 💌",
-      style: "flex:1;min-height:36px;font-size:12px;padding:4px 5px;border-color:#f29bb5;",
+      style: "flex:1.15;min-width:0;min-height:36px;font-size:11.5px;padding:4px 3px;border-color:#f29bb5;",
       onClick: (e) => {
         e.stopPropagation();
         G.audio.sfx("tap");
         G.ui.showReasons();
+      }
+    }, row2);
+
+    G.ui.el("button", {
+      className: "px-btn small dark",
+      type: "button",
+      text: "Сейф 🔐",
+      style: "flex:0.95;min-width:0;min-height:36px;font-size:11.5px;padding:4px 3px;border-color:#ffcf6b;",
+      onClick: (e) => {
+        e.stopPropagation();
+        G.audio.sfx("tap");
+        if (G.ui.showVault) G.ui.showVault();
       }
     }, row2);
 
@@ -614,6 +626,19 @@
           }
         } else if (G.input.tap || G.input.keyTap === " " || G.input.keyTap === "Enter") {
           advanceHandprints(G);
+        }
+      } else if (step === "card" && G.input.tap) {
+        const tp = G.input.tap;
+        if (tp.x >= 72 && tp.x <= 108 && tp.y >= 224 && tp.y <= 274) {
+          const lines = ["С Новым 2027! ❤️", "Я люблю тебя ✨", "А + Э навсегда 💕"];
+          const msg = lines[Math.floor(t * 2) % lines.length];
+          G.audio.sfx("sparkle");
+          G.fx.hearts(90, 224, 14);
+          G.fx.bubble(90, 214, msg, 1400);
+        } else {
+          G.fx.heartFirework(tp.x, Math.min(220, Math.max(110, tp.y)));
+          G.audio.playTone(720 + Math.random() * 240, 0.08, "sine", 0.035);
+          G.fx.vibrate(12);
         }
       }
     },

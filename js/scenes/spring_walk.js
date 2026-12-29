@@ -15,6 +15,14 @@
   let laneFlash = [0, 0];
   let eqLevels = [0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2];
   let t = 0;
+  let choosing = false;
+  let choiceEl = null;
+
+  function cleanupChoice() {
+    if (choiceEl && choiceEl.parentNode) choiceEl.remove();
+    choiceEl = null;
+    choosing = false;
+  }
 
   function resetWave() {
     notes = [];
@@ -39,21 +47,40 @@
       { who: "amerlana", hair: "dark", outfit: "black_top_brown_pants", x: 124, y: 274, facing: "left" }
     ],
     intro: [
-      "Апрель. Мы гуляли до глубокой ночи…",
-      "Фонари, музыка и тёплый весенний воздух 🎵",
-      "Лови ноты в такт на наших дорожках!"
+      { speaker: "Эмир", text: "Апрель. Ночная Алматы, фонари и тёплый воздух…" },
+      { speaker: "Амерлана", text: "И никуда не хочется спешить ✨" }
     ],
     minigame: {
       hint: "Тапай левую или правую сторону, когда нота дойдёт до линии (нужно 10/16)",
       done: false,
-      init() {
+      init(G) {
         attempts = 0;
         maxCombo = 0;
         resetWave();
+        cleanupChoice();
+        choosing = true;
+        G.ui.hint(null);
+        choiceEl = G.ui.choice({
+          speaker: "Эмир",
+          prompt: "Куда свернём на прогулке?",
+          options: [
+            { label: "По ночному проспекту ✨", value: "Ночной проспект", reply: "Огни, музыка и мы — идеально!", replySpeaker: "Амерлана" },
+            { label: "На террасу за чаем ☕", value: "Терраса с чаем", reply: "Тёплый чай и наши разговоры ❤️", replySpeaker: "Амерлана" },
+            { label: "Просто идти за руки ❤️", value: "Просто за руки", reply: "Это мой любимый маршрут ✨", replySpeaker: "Амерлана" }
+          ],
+          onDone: () => {
+            cleanupChoice();
+            if (!this.done) G.ui.hint(this.hint);
+          }
+        }, (opt) => {
+          if (G.save) G.save.setFlag("walkChoice", opt.value);
+          G.fx.bubble(124, 218, "Пойдём! ❤️", 1200);
+        });
       },
       update(dt, G) {
-        if (this.done) return;
+        if (this.done) { cleanupChoice(); return; }
         t += dt;
+        if (choosing) return;
         const speed = attempts >= 2 ? 62 : (attempts === 1 ? 74 : 84);
         const hitWin = attempts >= 2 ? 32 : (attempts === 1 ? 26 : 22);
         const interval = attempts >= 2 ? 0.85 : 0.68;
@@ -231,6 +258,10 @@
         ctx.fillStyle = hits >= 5 ? "#0b0d1b" : "#f4f0e8";
         ctx.fillText(`${hits}/10`, 90, 310);
       }
+    },
+    outro(G, next) {
+      cleanupChoice();
+      next();
     },
     photos: [
       { src: "assets/photos/IMG_6118.jpg", caption: "Ночные прогулки по Алматы" },

@@ -25,7 +25,48 @@
 
   // ---------- Save progress (localStorage) ----------
   const SAVE_KEY = "our2026_save_v1";
-  let saveData = { maxIndex: 1, completed: {}, finishedAll: false };
+  const SAFE_CODE = "2903";
+  const ACHIEVEMENTS = [
+    { id: "match",     icon: "💌", title: "Судьба в боте",     desc: "Нашла Эмира в Дайвинчике" },
+    { id: "bar",       icon: "🍸", title: "Шеф-бармен",        desc: "Смешала 3 коктейля в подземном баре" },
+    { id: "mirror",    icon: "📸", title: "Идеальный кадр",    desc: "Сделала 3 снимка у зеркала" },
+    { id: "roses",     icon: "🌹", title: "Королева роз",      desc: "Собрала букет для мамы" },
+    { id: "cinnabons", icon: "🥐", title: "Синнабон-мастер",   desc: "Спасла вторую партию булочек" },
+    { id: "vault",     icon: "🔐", title: "Хранитель секретов", desc: "Открыла сейф 2903" },
+    { id: "sky",       icon: "✨", title: "Звездопад для двоих", desc: "Нашла секрет звёздного неба" }
+  ];
+  const SCENE_CLUES = {
+    match:     { slot: "1", digit: "2" },
+    mirror:    { slot: "2", digit: "9" },
+    birthday:  { slot: "3", digit: "0" },
+    cinnabons: { slot: "4", digit: "3" }
+  };
+  const SCENE_ACHS = {
+    match: "match",
+    bar: "bar",
+    mirror: "mirror",
+    roses: "roses",
+    cinnabons: "cinnabons"
+  };
+
+  function defaultSave() {
+    return {
+      maxIndex: 1,
+      completed: {},
+      finishedAll: false,
+      clues: {},
+      achievements: {},
+      vaultUnlocked: false,
+      puzzleSolved: false,
+      circuitSolved: false,
+      walkChoice: "",
+      wishes2027: [],
+      musicVol: 0.55,
+      sfxVol: 1.0
+    };
+  }
+
+  let saveData = defaultSave();
 
   function loadSave() {
     try {
@@ -33,11 +74,20 @@
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          saveData = {
+          saveData = Object.assign(defaultSave(), {
             maxIndex: Math.max(1, Number(parsed.maxIndex) || 1),
             completed: parsed.completed && typeof parsed.completed === "object" ? parsed.completed : {},
-            finishedAll: !!parsed.finishedAll
-          };
+            finishedAll: !!parsed.finishedAll,
+            clues: parsed.clues && typeof parsed.clues === "object" ? parsed.clues : {},
+            achievements: parsed.achievements && typeof parsed.achievements === "object" ? parsed.achievements : {},
+            vaultUnlocked: !!parsed.vaultUnlocked,
+            puzzleSolved: !!parsed.puzzleSolved,
+            circuitSolved: !!parsed.circuitSolved,
+            walkChoice: typeof parsed.walkChoice === "string" ? parsed.walkChoice : "",
+            wishes2027: Array.isArray(parsed.wishes2027) ? parsed.wishes2027.slice(0, 3) : [],
+            musicVol: typeof parsed.musicVol === "number" ? Math.max(0, Math.min(1, parsed.musicVol)) : 0.55,
+            sfxVol: typeof parsed.sfxVol === "number" ? Math.max(0, Math.min(1, parsed.sfxVol)) : 1.0
+          });
         }
       }
     } catch (_) {}
@@ -58,6 +108,34 @@
     isFinished: () => !!saveData.finishedAll,
     getCompletedCount: () => Object.keys(saveData.completed || {}).filter((k) => saveData.completed[k]).length,
     isCompleted: (id) => !!saveData.completed[id],
+    unlockClue(slot) {
+      const k = String(slot);
+      if (saveData.clues[k]) return false;
+      saveData.clues[k] = true;
+      persistSave();
+      return true;
+    },
+    hasClue: (slot) => !!saveData.clues[String(slot)],
+    getClues: () => Object.assign({}, saveData.clues),
+    unlockAch(id) {
+      if (!id || saveData.achievements[id]) return false;
+      saveData.achievements[id] = true;
+      persistSave();
+      return true;
+    },
+    hasAch: (id) => !!saveData.achievements[id],
+    getAchCount: () => ACHIEVEMENTS.filter((a) => !!saveData.achievements[a.id]).length,
+    setFlag(k, v) {
+      saveData[k] = v;
+      persistSave();
+    },
+    getFlag: (k) => saveData[k],
+    getAudioPrefs: () => ({ musicVol: saveData.musicVol, sfxVol: saveData.sfxVol }),
+    setAudioPrefs(musicVol, sfxVol) {
+      if (typeof musicVol === "number") saveData.musicVol = Math.max(0, Math.min(1, musicVol));
+      if (typeof sfxVol === "number") saveData.sfxVol = Math.max(0, Math.min(1, sfxVol));
+      persistSave();
+    },
     markDone(id) {
       if (!id || id === "title") return;
       saveData.completed[id] = true;
@@ -72,7 +150,8 @@
       persistSave();
     },
     reset() {
-      saveData = { maxIndex: 1, completed: {}, finishedAll: false };
+      const prefs = { musicVol: saveData.musicVol, sfxVol: saveData.sfxVol };
+      saveData = Object.assign(defaultSave(), prefs);
       persistSave();
     }
   };
@@ -196,6 +275,8 @@
   const audio = {
     ctx: null,
     muted: false,
+    musicVol: saveData.musicVol !== undefined ? saveData.musicVol : 0.55,
+    sfxVol: saveData.sfxVol !== undefined ? saveData.sfxVol : 1.0,
     songEl: null,
     songStarted: false,
     chipTimer: null,
@@ -210,12 +291,24 @@
         this.ctx.resume().catch(() => {});
       }
     },
+    setMusicVol(v) {
+      this.musicVol = Math.max(0, Math.min(1, Number(v)));
+      if (this.songEl && !this.muted) this.songEl.volume = this.musicVol;
+      if (this.chipGain && this.ctx && !this.muted) {
+        this.chipGain.gain.setValueAtTime(0.045 * (this.musicVol / 0.55), this.ctx.currentTime);
+      }
+      save.setAudioPrefs(this.musicVol, undefined);
+    },
+    setSfxVol(v) {
+      this.sfxVol = Math.max(0, Math.min(1, Number(v)));
+      save.setAudioPrefs(undefined, this.sfxVol);
+    },
     setMuted(m) {
       this.muted = m;
       muteBtn.textContent = m ? "🔇" : "🔊";
       if (this.songEl) this.songEl.muted = m;
       if (this.chipGain && this.ctx) {
-        this.chipGain.gain.setValueAtTime(m ? 0 : 0.045, this.ctx.currentTime);
+        this.chipGain.gain.setValueAtTime(m ? 0 : 0.045 * (this.musicVol / 0.55), this.ctx.currentTime);
       }
       this.syncMuteIndicator();
     },
@@ -230,7 +323,7 @@
       this.setMuted(!this.muted);
     },
     playTone(freq, dur, type, vol, endFreq) {
-      if (this.muted) return;
+      if (this.muted || this.sfxVol <= 0) return;
       this.unlock();
       if (!this.ctx) return;
       const now = this.ctx.currentTime;
@@ -239,7 +332,8 @@
       osc.type = type || "square";
       osc.frequency.setValueAtTime(freq, now);
       if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
-      gain.gain.setValueAtTime(vol || 0.06, now);
+      const v = Math.max(0.001, (vol || 0.06) * this.sfxVol);
+      gain.gain.setValueAtTime(v, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
@@ -302,11 +396,13 @@
       const fadeIn = () => {
         if (!this.songEl || this.songEl !== el) return;
         let v = 0.02;
+        const target = Math.max(0.0, this.musicVol);
+        if (target <= 0.02) { el.volume = target; return; }
         const iv = setInterval(() => {
           if (!this.songEl || this.songEl !== el) { clearInterval(iv); return; }
-          v = Math.min(0.55, v + 0.028);
+          v = Math.min(this.musicVol, v + 0.028);
           el.volume = v;
-          if (v >= 0.55) clearInterval(iv);
+          if (v >= this.musicVol) clearInterval(iv);
         }, 60);
       };
 
@@ -357,7 +453,7 @@
       if (!this.ctx) return;
 
       this.chipGain = this.ctx.createGain();
-      this.chipGain.gain.setValueAtTime(this.muted ? 0 : 0.04, this.ctx.currentTime);
+      this.chipGain.gain.setValueAtTime(this.muted ? 0 : 0.04 * (this.musicVol / 0.55), this.ctx.currentTime);
       this.chipGain.connect(this.ctx.destination);
       this.syncMuteIndicator();
 
@@ -673,20 +769,46 @@
 
       const wrap = ui.el("div", { className: "dialog-wrap" }, uiLayer);
       const speaker = ui.el("div", { className: "dialog-speaker", text: "Эмир" }, wrap);
-      const box = ui.el("div", { className: "dialog-box" }, wrap);
-      const textSpan = ui.el("span", { text: "" }, box);
+      const box = ui.el("div", { className: "dialog-box has-portrait" }, wrap);
+      const pCanvas = ui.el("canvas", { className: "dialog-portrait", width: "24", height: "24" }, box);
+      const pCtx = pCanvas.getContext("2d");
+      pCtx.imageSmoothingEnabled = false;
+      const textCol = ui.el("div", { className: "dialog-text-col" }, box);
+      const textSpan = ui.el("span", { text: "" }, textCol);
       const arrow = ui.el("span", { className: "dialog-next", text: "▼" }, box);
+
+      function resolvePortrait(it) {
+        const sp = (it.speaker || "").toLowerCase();
+        const who = it.who || (sp.includes("амерлан") ? "amerlana" : (sp.includes("друг") ? "friend" : "emir"));
+        const castMatch = currentScene && Array.isArray(currentScene.cast)
+          ? currentScene.cast.find((c) => c.who === who)
+          : null;
+        return {
+          who,
+          hair: it.hair || (castMatch && castMatch.hair) || (who === "amerlana" ? "dark" : "dark"),
+          outfit: it.outfit || (castMatch && castMatch.outfit) || (who === "amerlana" ? "black_top_brown_pants" : "tee_white")
+        };
+      }
 
       function getItem(i) {
         const it = arr[i];
-        if (typeof it === "string") return { speaker: "Эмир", text: it };
-        return { speaker: it.speaker || "Эмир", text: it.text || "" };
+        const raw = typeof it === "string"
+          ? { speaker: "Эмир", text: it }
+          : { speaker: it.speaker || "Эмир", who: it.who, hair: it.hair, outfit: it.outfit, text: it.text || "" };
+        return Object.assign(raw, resolvePortrait(raw));
       }
 
       function showLine(i) {
         const it = getItem(i);
         speaker.textContent = it.speaker;
         speaker.style.display = it.speaker ? "inline-block" : "none";
+        speaker.style.background = it.who === "amerlana" ? "var(--pink)" : (it.who === "friend" ? "var(--green)" : "var(--garland)");
+        if (window.Sprites && typeof window.Sprites.drawPortrait === "function") {
+          window.Sprites.drawPortrait(pCtx, it.who, { hair: it.hair, outfit: it.outfit, blink: false });
+          pCanvas.style.display = "block";
+        } else {
+          pCanvas.style.display = "none";
+        }
         textSpan.textContent = "";
         arrow.style.visibility = "hidden";
         charIdx = 0;
@@ -734,6 +856,60 @@
 
       pendingSkip = finish;
       showLine(0);
+    },
+    choice(opts, onPick) {
+      opts = opts || {};
+      const options = opts.options || [];
+      if (!options.length) { if (opts.onDone) opts.onDone(); return null; }
+
+      const sp = (opts.speaker || "Эмир");
+      const spLow = sp.toLowerCase();
+      const who = opts.who || (spLow.includes("амерлан") ? "amerlana" : (spLow.includes("друг") ? "friend" : "emir"));
+      const castMatch = currentScene && Array.isArray(currentScene.cast)
+        ? currentScene.cast.find((c) => c.who === who)
+        : null;
+      const hair = opts.hair || (castMatch && castMatch.hair) || "dark";
+      const outfit = opts.outfit || (castMatch && castMatch.outfit) || (who === "amerlana" ? "black_top_brown_pants" : "tee_white");
+
+      const wrap = ui.el("div", { className: "dialog-wrap choice-wrap" }, uiLayer);
+      const speaker = ui.el("div", { className: "dialog-speaker", text: sp }, wrap);
+      speaker.style.background = who === "amerlana" ? "var(--pink)" : (who === "friend" ? "var(--green)" : "var(--garland)");
+      const box = ui.el("div", { className: "dialog-box has-portrait choice-box" }, wrap);
+      const pCanvas = ui.el("canvas", { className: "dialog-portrait", width: "24", height: "24" }, box);
+      const pCtx = pCanvas.getContext("2d");
+      pCtx.imageSmoothingEnabled = false;
+      if (window.Sprites && typeof window.Sprites.drawPortrait === "function") {
+        window.Sprites.drawPortrait(pCtx, who, { hair, outfit, blink: false });
+      }
+      const textCol = ui.el("div", { className: "dialog-text-col" }, box);
+      ui.el("div", { className: "choice-prompt", text: opts.prompt || "Выбери вариант:" }, textCol);
+
+      const list = ui.el("div", { className: "choice-btns" }, wrap);
+      let picked = false;
+      options.forEach((opt) => {
+        const b = ui.el("button", {
+          className: "px-btn small dark choice-btn",
+          type: "button",
+          text: opt.label
+        }, list);
+        b.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (picked) return;
+          picked = true;
+          audio.sfx("sparkle");
+          fx.hearts(W / 2, 220, 8);
+          if (wrap.parentNode) wrap.remove();
+          if (typeof onPick === "function") onPick(opt);
+          if (opt.reply) {
+            ui.dialog([{ speaker: opt.replySpeaker || "Амерлана", text: opt.reply }], () => {
+              if (opts.onDone) opts.onDone(opt);
+            });
+          } else if (opts.onDone) {
+            opts.onDone(opt);
+          }
+        });
+      });
+      return wrap;
     },
     showPolaroids(photos, caption, onDone, opts) {
       opts = opts || {};
@@ -885,100 +1061,247 @@
       });
       return closeBtn;
     },
-    showChapters(onClose) {
+    showChapters(onClose, initialTab) {
       const existing = uiLayer.querySelector(".chapters-overlay");
       if (existing) { existing.remove(); if (onClose) onClose(); return; }
 
       const storyIds = sceneOrder.filter((id) => id !== "title");
+      const JOURNAL_BLURBS = {
+        match: "Знакомство в боте «Дайвинчик» — один лайк, который изменил год.",
+        spring_walk: "Ночные прогулки по Алматы, фонари и тёплый весенний воздух.",
+        bar: "Подземный бар, наш вайб и три фирменных коктейля.",
+        mirror: "Зеркало возле старого дома — там всегда выходили лучшие фото.",
+        roses: "Огромный букет розовых роз на день рождения твоей мамы.",
+        mountains: "Горы втроём с другом, солнце и ледяной ручей.",
+        birthday: "Пионы в полночь, гирлянды, торт в караоке и твои глаза.",
+        ball: "Осенний бал и наш самый красивый танец.",
+        halloween: "Паутина, вспышки и доска MISSING.",
+        cinnabons: "Первый противень сожгли, второй вышел золотым и идеальным.",
+        finale: "Новый год вместе — спасибо за этот 2026 ❤️"
+      };
+
+      let tab = initialTab || "chapters";
       const ov = ui.el("div", { className: "chapters-overlay" }, uiLayer);
       const hdr = ui.el("div", { className: "chapters-header" }, ov);
       const titleBox = ui.el("div", {}, hdr);
-      ui.el("div", { className: "chapters-title", text: "Карта 2026 📖" }, titleBox);
-      ui.el("div", { className: "chapters-progress", text: `Пройдено ${save.getCompletedCount()} из ${storyIds.length}` }, titleBox);
+      ui.el("div", { className: "chapters-title", text: "Наш 2026 📖" }, titleBox);
+      ui.el("div", { className: "chapters-progress", text: `Пройдено ${save.getCompletedCount()} из ${storyIds.length} · ${save.getAchCount()}/${ACHIEVEMENTS.length} 🏆` }, titleBox);
 
+      const hdrBtns = ui.el("div", { className: "chapters-hdr-btns" }, hdr);
+      ui.el("button", {
+        className: "px-btn small dark",
+        type: "button",
+        text: "⚙",
+        "aria-label": "Настройки",
+        style: "min-width:36px;padding:4px 6px;",
+        onClick: () => {
+          audio.sfx("tap");
+          if (typeof ui.showSettings === "function") ui.showSettings();
+        }
+      }, hdrBtns);
       ui.el("button", {
         className: "px-btn small red",
         type: "button",
         text: "Закрыть",
+        style: "min-width:68px;padding:4px 8px;",
         onClick: () => {
           audio.sfx("tap");
           ov.remove();
           if (onClose) onClose();
         }
-      }, hdr);
+      }, hdrBtns);
 
-      const list = ui.el("div", { className: "chapter-list" }, ov);
-      storyIds.forEach((id) => {
-        const sc = sceneMap[id];
-        if (!sc) return;
-        const orderIdx = sceneOrder.indexOf(id);
-        const done = save.isCompleted(id);
-        const isCurrent = currentScene && currentScene.id === id;
-        const unlocked = DEBUG || done || isCurrent || orderIdx <= save.getMaxIndex();
-
-        const btn = ui.el("button", {
+      const tabsBar = ui.el("div", { className: "hub-tabs" }, ov);
+      const tabDefs = [
+        { id: "chapters", label: "Главы" },
+        { id: "journal",  label: "Дневник" },
+        { id: "bonuses",  label: "Бонусы 🔐" }
+      ];
+      const tabBtns = {};
+      tabDefs.forEach((td) => {
+        tabBtns[td.id] = ui.el("button", {
           type: "button",
-          className: "chapter-item" + (done ? " done" : "") + (isCurrent ? " current" : "") + (!unlocked ? " locked" : "")
-        }, list);
-
-        const meta = ui.el("div", { className: "chapter-meta" }, btn);
-        ui.el("span", { className: "chapter-date", text: sc.dateLabel || "" }, meta);
-        ui.el("span", { className: "chapter-name", text: sc.title || id }, meta);
-        ui.el("span", { className: "chapter-status", text: done ? "✅" : (unlocked ? "▶" : "🔒") }, btn);
-
-        btn.addEventListener("click", () => {
-          if (!unlocked) {
-            audio.sfx("fail");
-            ui.toast("Сначала пройди предыдущую главу!", false);
-            return;
-          }
-          audio.sfx("tap");
-          audio.playSong();
-          ov.remove();
-          goScene(id);
-        });
-      });
-
-      const footer = ui.el("div", { className: "chapters-footer" }, ov);
-      if (allPhotosCache.length > 0) {
-        ui.el("button", {
-          className: "px-btn small",
-          type: "button",
-          text: "Альбом 📸",
+          className: "hub-tab",
+          text: td.label,
           onClick: () => {
             audio.sfx("tap");
-            ui.showGallery();
+            tab = td.id;
+            renderTab();
           }
-        }, footer);
+        }, tabsBar);
+      });
+
+      const body = ui.el("div", { className: "chapter-list" }, ov);
+      const footer = ui.el("div", { className: "chapters-footer" }, ov);
+
+      function renderTab() {
+        Object.keys(tabBtns).forEach((k) => {
+          tabBtns[k].classList.toggle("active", k === tab);
+        });
+        body.innerHTML = "";
+        footer.innerHTML = "";
+
+        if (tab === "chapters") {
+          storyIds.forEach((id) => {
+            const sc = sceneMap[id];
+            if (!sc) return;
+            const orderIdx = sceneOrder.indexOf(id);
+            const done = save.isCompleted(id);
+            const isCurrent = currentScene && currentScene.id === id;
+            const unlocked = DEBUG || done || isCurrent || orderIdx <= save.getMaxIndex();
+
+            const btn = ui.el("button", {
+              type: "button",
+              className: "chapter-item" + (done ? " done" : "") + (isCurrent ? " current" : "") + (!unlocked ? " locked" : "")
+            }, body);
+
+            const meta = ui.el("div", { className: "chapter-meta" }, btn);
+            ui.el("span", { className: "chapter-date", text: sc.dateLabel || "" }, meta);
+            ui.el("span", { className: "chapter-name", text: sc.title || id }, meta);
+            ui.el("span", { className: "chapter-status", text: done ? "✅" : (unlocked ? "▶" : "🔒") }, btn);
+
+            btn.addEventListener("click", () => {
+              if (!unlocked) {
+                audio.sfx("fail");
+                ui.toast("Сначала пройди предыдущую главу!", false);
+                return;
+              }
+              audio.sfx("tap");
+              audio.playSong();
+              ov.remove();
+              goScene(id);
+            });
+          });
+          if (allPhotosCache.length > 0) {
+            ui.el("button", {
+              className: "px-btn small",
+              type: "button",
+              text: "Альбом 📸",
+              onClick: () => { audio.sfx("tap"); ui.showGallery(); }
+            }, footer);
+          }
+          ui.el("button", {
+            className: "px-btn small dark",
+            type: "button",
+            text: "На главную",
+            onClick: () => { audio.sfx("tap"); ov.remove(); goScene("title"); }
+          }, footer);
+        } else if (tab === "journal") {
+          // Safe clues strip (2 · 9 · 0 · 3)
+          const clueSec = ui.el("div", { className: "journal-section" }, body);
+          ui.el("div", { className: "journal-sec-title", text: "Код от секретного сейфа 🔐" }, clueSec);
+          const strip = ui.el("div", { className: "clue-strip" }, clueSec);
+          for (let i = 0; i < 4; i++) {
+            const has = save.hasClue(i + 1) || save.getFlag("vaultUnlocked");
+            ui.el("div", {
+              className: "clue-slot" + (has ? " found" : ""),
+              text: has ? SAFE_CODE[i] : "?"
+            }, strip);
+          }
+          ui.el("button", {
+            className: "px-btn small pink",
+            type: "button",
+            text: save.getFlag("vaultUnlocked") ? "Открыть капсулу ✨" : "Открыть сейф 🔐",
+            style: "width:100%;min-height:36px;margin-top:6px;",
+            onClick: () => { audio.sfx("tap"); if (ui.showVault) ui.showVault(); }
+          }, clueSec);
+
+          // Saved walk choice & 2027 wishes
+          const walkChoice = save.getFlag("walkChoice");
+          const wishes = save.getFlag("wishes2027") || [];
+          if (walkChoice || wishes.length) {
+            const pickSec = ui.el("div", { className: "journal-section" }, body);
+            ui.el("div", { className: "journal-sec-title", text: "Твои выборы ✨" }, pickSec);
+            if (walkChoice) {
+              ui.el("div", { className: "journal-note", text: `Апрельская прогулка: ${walkChoice}` }, pickSec);
+            }
+            if (wishes.length) {
+              ui.el("div", { className: "journal-note", text: `Желания на 2027: ${wishes.join(" · ")}` }, pickSec);
+            }
+          }
+
+          // Achievements grid
+          const achSec = ui.el("div", { className: "journal-section" }, body);
+          ui.el("div", { className: "journal-sec-title", text: `Значки · ${save.getAchCount()} / ${ACHIEVEMENTS.length} 🏆` }, achSec);
+          const aGrid = ui.el("div", { className: "ach-grid" }, achSec);
+          ACHIEVEMENTS.forEach((a) => {
+            const got = save.hasAch(a.id);
+            const card = ui.el("div", { className: "ach-card" + (got ? " unlocked" : "") }, aGrid);
+            ui.el("div", { className: "ach-icon", text: got ? a.icon : "🔒" }, card);
+            const tx = ui.el("div", { className: "ach-text" }, card);
+            ui.el("div", { className: "ach-name", text: a.title }, tx);
+            ui.el("div", { className: "ach-desc", text: a.desc }, tx);
+          });
+
+          // Memory log
+          const memSec = ui.el("div", { className: "journal-section" }, body);
+          ui.el("div", { className: "journal-sec-title", text: "Книга воспоминаний" }, memSec);
+          let shown = 0;
+          storyIds.forEach((id) => {
+            const sc = sceneMap[id];
+            if (!sc) return;
+            const unlocked = DEBUG || save.isCompleted(id) || sceneOrder.indexOf(id) <= save.getMaxIndex();
+            if (!unlocked) return;
+            shown++;
+            const row = ui.el("div", { className: "journal-mem-row" }, memSec);
+            ui.el("span", { className: "chapter-date", text: sc.dateLabel || "" }, row);
+            ui.el("div", { className: "journal-mem-text", text: JOURNAL_BLURBS[id] || sc.title }, row);
+          });
+          if (!shown) {
+            ui.el("div", { className: "journal-note", text: "История только начинается…" }, memSec);
+          }
+
+          ui.el("button", {
+            className: "px-btn small pink",
+            type: "button",
+            text: "Конвертик 💌",
+            onClick: () => { audio.sfx("tap"); ui.showReasons(); }
+          }, footer);
+          ui.el("button", {
+            className: "px-btn small green",
+            type: "button",
+            text: "Итоги 2026 🏆",
+            onClick: () => { audio.sfx("tap"); ui.showWrapped(); }
+          }, footer);
+        } else {
+          const grid = ui.el("div", { className: "bonus-grid" }, body);
+          const cards = [
+            { icon: "🔐", title: "Секретный сейф", sub: save.getFlag("vaultUnlocked") ? "Открыт ✅" : "Код 4 цифры", fn: () => ui.showVault && ui.showVault() },
+            { icon: "🧩", title: "Фотопазл", sub: save.getFlag("puzzleSolved") ? "Собран ✅" : "3×3 и 4×4", fn: () => ui.showPhotoPuzzle && ui.showPhotoPuzzle() },
+            { icon: "⚡", title: "Мост сердец", sub: save.getFlag("circuitSolved") ? "Соединён ✅" : "Линии и логика", fn: () => ui.showHeartCircuit && ui.showHeartCircuit() },
+            { icon: "👗", title: "Наши образы", sub: "9 эпох 2026", fn: () => ui.showLookbook && ui.showLookbook() },
+            { icon: "💌", title: "Конвертик", sub: "8 причин", fn: () => ui.showReasons() },
+            { icon: "🏆", title: "Итоги 2026", sub: "Наш год в цифрах", fn: () => ui.showWrapped() },
+            { icon: "📸", title: "Фотоальбом", sub: `${allPhotosCache.length} фото`, fn: () => ui.showGallery() },
+            { icon: "🌠", title: "Письмо в 2027", sub: "3 желания", fn: () => ui.showFutureLetter && ui.showFutureLetter() }
+          ];
+          cards.forEach((c) => {
+            const btn = ui.el("button", {
+              type: "button",
+              className: "bonus-card",
+              onClick: () => { audio.sfx("tap"); c.fn(); }
+            }, grid);
+            ui.el("div", { className: "bonus-icon", text: c.icon }, btn);
+            ui.el("div", { className: "bonus-title", text: c.title }, btn);
+            ui.el("div", { className: "bonus-sub", text: c.sub }, btn);
+          });
+
+          ui.el("button", {
+            className: "px-btn small dark",
+            type: "button",
+            text: "Настройки ⚙",
+            onClick: () => { audio.sfx("tap"); ui.showSettings && ui.showSettings(); }
+          }, footer);
+          ui.el("button", {
+            className: "px-btn small dark",
+            type: "button",
+            text: "На главную",
+            onClick: () => { audio.sfx("tap"); ov.remove(); goScene("title"); }
+          }, footer);
+        }
       }
-      ui.el("button", {
-        className: "px-btn small pink",
-        type: "button",
-        text: "Конвертик 💌",
-        onClick: () => {
-          audio.sfx("tap");
-          ui.showReasons();
-        }
-      }, footer);
-      ui.el("button", {
-        className: "px-btn small green",
-        type: "button",
-        text: "Итоги 2026 🏆",
-        onClick: () => {
-          audio.sfx("tap");
-          ui.showWrapped();
-        }
-      }, footer);
-      ui.el("button", {
-        className: "px-btn small dark",
-        type: "button",
-        text: "На главную",
-        onClick: () => {
-          audio.sfx("tap");
-          ov.remove();
-          goScene("title");
-        }
-      }, footer);
+
+      renderTab();
     },
     showReasons(onClose) {
       const existing = uiLayer.querySelector(".reasons-overlay");
@@ -1136,6 +1459,13 @@
       const person = ui.el("div", { className: "wrapped-person" }, card);
       ui.el("div", { className: "wrapped-kicker", text: "Главный человек года" }, person);
       ui.el("div", { className: "wrapped-person-name", text: "Амерлана ❤️" }, person);
+
+      const walkChoice = save.getFlag("walkChoice");
+      const achPill = ui.el("div", {
+        className: "wrapped-ach-pill",
+        text: `Значков собрано: ${save.getAchCount()} / ${ACHIEVEMENTS.length} 🏆` + (walkChoice ? ` · Маршрут: ${walkChoice}` : "")
+      }, card);
+      if (walkChoice) achPill.style.fontSize = "11px";
 
       const actions = ui.el("div", { className: "chapters-footer", style: "width:100%;max-width:310px;" }, ov);
       ui.el("button", {
@@ -1395,7 +1725,17 @@
     activeMinigame = null;
     pendingSkip = null;
     ui.hint(null);
-    if (currentScene) save.markDone(currentScene.id);
+    if (currentScene) {
+      save.markDone(currentScene.id);
+      const achId = SCENE_ACHS[currentScene.id];
+      if (achId) achieve(achId);
+      const clue = SCENE_CLUES[currentScene.id];
+      if (clue && save.unlockClue(clue.slot)) {
+        setTimeout(() => {
+          ui.toast(`🔐 Найдена цифра сейфа: ${clue.digit}`, true);
+        }, achId ? 450 : 50);
+      }
+    }
     fx.hearts(W / 2, 165, 22);
     audio.sfx("success");
     castState.forEach((ch) => { ch.pose = "happy"; });
@@ -1441,11 +1781,34 @@
     }
   });
 
+  function achieve(id) {
+    const def = ACHIEVEMENTS.find((a) => a.id === id);
+    if (!def) return false;
+    if (!save.unlockAch(id)) return false;
+    audio.sfx("sparkle");
+    const stage = document.getElementById("stage");
+    if (stage) {
+      const old = stage.querySelector(".ach-toast");
+      if (old) old.remove();
+      const pill = document.createElement("div");
+      pill.className = "ach-toast";
+      pill.textContent = `${def.icon} Значок: ${def.title}`;
+      stage.appendChild(pill);
+      setTimeout(() => {
+        pill.classList.add("hide");
+        setTimeout(() => { if (pill.parentNode) pill.remove(); }, 380);
+      }, 3000);
+    }
+    return true;
+  }
+
   // Public API object passed to scenes & minigames
   const G = {
     W, H, DEBUG,
     input, ui, fx, audio, assets, util, save,
     Sprites: window.Sprites,
+    achieve,
+    getAchievements: () => ACHIEVEMENTS.slice(),
     goScene,
     nextScene,
     getSceneOrder: () => sceneOrder.slice(),
