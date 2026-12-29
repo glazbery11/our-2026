@@ -12,6 +12,7 @@
     "mountains",
     "birthday",
     "cinema",
+    "picnic",
     "study_date",
     "ball",
     "halloween",

@@ -34,6 +34,7 @@
     { id: "plushies",       icon: "🧸", title: "Королева плюшей",     desc: "Достала капибару, мишку и хомяка" },
     { id: "roses",          icon: "🌹", title: "Королева роз",        desc: "Собрала букет для мамы" },
     { id: "cinnabons",      icon: "🥐", title: "Синнабон-мастер",     desc: "Спасла вторую партию булочек" },
+    { id: "picnic",         icon: "🧺", title: "Уютный пикник",       desc: "Накрыла плед с кесадильями и печеньем" },
     { id: "winter_kitchen", icon: "🥟", title: "Шеф-повар зимы",      desc: "Приготовила салат и 8 пельмешек" },
     { id: "vault",          icon: "🔐", title: "Хранитель секретов",  desc: "Открыла сейф 2903" },
     { id: "sky",            icon: "✨", title: "Звездопад для двоих", desc: "Нашла секрет звёздного неба" }
@@ -51,6 +52,7 @@
     mirror: "mirror",
     plushies: "plushies",
     roses: "roses",
+    picnic: "picnic",
     cinnabons: "cinnabons",
     winter_kitchen: "winter_kitchen"
   };
@@ -573,7 +575,7 @@
   }
 
   function defaultAmbientFor(id) {
-    if (["spring_walk", "viewpoint", "bar", "mirror", "birthday", "cinema", "ball"].includes(id)) return "bokeh";
+    if (["spring_walk", "viewpoint", "bar", "mirror", "birthday", "cinema", "picnic", "ball"].includes(id)) return "bokeh";
     if (id === "roses") return "petals";
     if (id === "mountains" || id === "study_date") return "sunmotes";
     if (id === "halloween") return "embers";
@@ -1083,6 +1085,7 @@
         mountains: "Горы втроём с другом, солнце и ледяной ручей.",
         birthday: "Пионы в полночь, гирлянды, торт в караоке и твои глаза.",
         cinema: "Кино в темноте и большое ведёрко попкорна на двоих.",
+        picnic: "Вечерний пикник на пледе: кесадильи, абрикосы и печенье.",
         study_date: "Айс-матча, конспекты и блокнот Куроми в уютной кофейне.",
         ball: "3 октября — бал, круглое зеркало и наш самый красивый танец.",
         halloween: "Паутина, вспышки и доска MISSING.",
@@ -1450,7 +1453,7 @@
       ui.el("div", { className: "wrapped-hero-sub", text: "вместе с 29 марта 2026" }, card);
 
       const stats = [
-        { val: "17", lbl: "глав пройдено" },
+        { val: "18", lbl: "глав пройдено" },
         { val: "15", lbl: "роз для мамы" },
         { val: "3", lbl: "коктейля в баре" },
         { val: "5", lbl: "желаний у торта" },
